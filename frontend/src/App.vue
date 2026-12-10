@@ -1,0 +1,42 @@
+<script setup>
+import { ref, onMounted, onBeforeUnmount } from 'vue';
+import AppHeader from './components/AppHeader.vue';
+import ToastHost from './components/ToastHost.vue';
+import Icon from './components/Icon.vue';
+import { t } from './i18n';
+
+const offline = ref(typeof navigator !== 'undefined' ? !navigator.onLine : false);
+const onOnline = () => { offline.value = false; };
+const onOffline = () => { offline.value = true; };
+
+onMounted(() => {
+  window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('online', onOnline);
+  window.removeEventListener('offline', onOffline);
+});
+</script>
+
+<template>
+  <a
+    href="#main"
+    class="sr-only z-[70] rounded-md bg-white px-4 py-2 font-semibold text-ink-900 focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+  >
+    {{ t('app.skipToContent') }}
+  </a>
+  <AppHeader />
+  <div
+    v-if="offline"
+    role="status"
+    class="flex items-center justify-center gap-2 bg-amber-500 px-4 py-2 text-sm font-semibold text-ink-950"
+  >
+    <Icon name="alert" :size="18" />
+    <span>{{ t('app.offline') }}</span>
+  </div>
+  <main id="main" tabindex="-1" class="outline-none">
+    <RouterView />
+  </main>
+  <ToastHost />
+</template>
