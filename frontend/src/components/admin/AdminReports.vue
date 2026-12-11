@@ -2,7 +2,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { adminApi } from '../../api';
 import { toast } from '../../composables/useToast';
-import { t, formatMoney, formatDateTime } from '../../i18n';
+import { t } from '../../i18n';
+import { formatMoney, formatDay, formatTime } from '../../utils/format';
 import Icon from '../Icon.vue';
 
 const emit = defineEmits(['open-count']);
@@ -155,7 +156,7 @@ onMounted(load);
               <span v-if="r.queue_number"> · #{{ r.queue_number }}</span>
             </p>
           </div>
-          <span class="text-xs text-ink-400">{{ formatDateTime(r.created_at) }}</span>
+          <span class="text-xs text-ink-400">{{ formatDay(r.created_at) }} {{ formatTime(r.created_at) }}</span>
         </div>
 
         <p class="mt-3 rounded-xl bg-ink-50 p-3.5 text-sm text-ink-800 dark:bg-[#0F1422] dark:text-slate-200">
