@@ -17,6 +17,8 @@ const VIEW_SQL = `
          h.name AS haircut_name, h.duration_minutes,
          COALESCE(bs.portfolio_image_url, h.image_url) AS haircut_image_url,
          bu.first_name AS barber_first_name, bu.last_name AS barber_last_name,
+         bu.shop_name AS barber_shop_name, bu.open_time AS barber_open_time, bu.close_time AS barber_close_time,
+         ST_Y(bu.location::geometry) AS barber_lat, ST_X(bu.location::geometry) AS barber_lng,
          COALESCE(cu.first_name, b.walk_in_name, 'ลูกค้าหน้าร้าน') AS customer_first_name,
          b.walk_in_name
     FROM bookings b
@@ -38,7 +40,15 @@ function toView(r) {
     ahead: 0,
     estimated_wait_minutes: 0,
     haircut: { id: r.haircut_id, name: r.haircut_name, duration_minutes: r.duration_minutes, image_url: r.haircut_image_url },
-    barber: { id: r.barber_id, name: `${r.barber_first_name} ${r.barber_last_name}` },
+    barber: {
+      id: r.barber_id,
+      name: `${r.barber_first_name} ${r.barber_last_name}`,
+      shop_name: r.barber_shop_name ?? null,
+      open_time: r.barber_open_time ?? '09:00',
+      close_time: r.barber_close_time ?? '20:00',
+      lat: r.barber_lat != null ? Number(r.barber_lat) : null,
+      lng: r.barber_lng != null ? Number(r.barber_lng) : null,
+    },
     customer: { name: r.customer_first_name }, // first name or walk-in label
     is_walk_in: r.customer_id == null,
   };

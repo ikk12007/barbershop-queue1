@@ -1,5 +1,6 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { activeShellTab } from '../composables/useShellNav';
 import { t } from '../i18n';
 import LocationCard from '../components/barber/LocationCard.vue';
 import QueuePanel from '../components/barber/QueuePanel.vue';
@@ -21,8 +22,15 @@ function readTab() {
 
 const activeTab = ref(readTab());
 watch(activeTab, (val) => {
+  activeShellTab.value = val;
   try { sessionStorage.setItem(TAB_KEY, val); } catch { /* ignore */ }
-});
+}, { immediate: true });
+function onShellNav(e) {
+  const next = e.detail?.tab;
+  if (VALID_TABS.includes(next)) activeTab.value = next;
+}
+onMounted(() => window.addEventListener('barbershop:nav', onShellNav));
+onBeforeUnmount(() => window.removeEventListener('barbershop:nav', onShellNav));
 </script>
 
 <template>

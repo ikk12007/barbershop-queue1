@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
-const THEME_KEY = 'barbershop.theme';
-const isDark = ref(false);
+const THEME_KEY = 'barbershop.theme.v2';
+const isDark = ref(true);
 
 function applyTheme(dark) {
   isDark.value = dark;
@@ -18,12 +18,13 @@ function applyTheme(dark) {
 export function initTheme() {
   try {
     const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'dark') return applyTheme(true);
     if (saved === 'light') return applyTheme(false);
+    if (saved === 'dark') return applyTheme(true);
   } catch {
     /* ignore */
   }
-  applyTheme(false);
+  // Default to the Luxury Dark Navy + Gold theme
+  applyTheme(true);
 }
 
 export function useTheme() {

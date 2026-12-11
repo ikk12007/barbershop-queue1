@@ -2,35 +2,38 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  Design tokens. The look comes from the shop itself: porcelain tile, navy ink,
-  barber-pole red and blue. The pole stripe is the one decorative device (progress bar,
-  header edge); everything else stays flat and quiet.
+  Luxury Barber Assist theme:
+  Midnight Navy canvas (#0C101B), deep obsidian sidebar (#090C14),
+  elevated slate-navy cards (#151B2B) with crisp hairline borders (#232C42),
+  and signature warm metallic gold accent (#F5B727).
 */
 @theme {
   --font-display: 'Barlow Condensed', 'Noto Sans Thai Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Barlow', 'Noto Sans Thai Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink-950: #0a1220;
-  --color-ink-900: #0e1a2b;
-  --color-ink-800: #17263d;
-  --color-ink-700: #27384f;
-  --color-ink-600: #3f5069;
-  --color-ink-500: #5f6e84;
-  --color-ink-400: #8793a5;
-  --color-ink-300: #b3bcc8;
-  --color-ink-200: #d5dae1;
-  --color-ink-100: #e8ebef;
-  --color-ink-50: #f2f4f6;
+  --color-ink-950: #0c101b;
+  --color-ink-900: #151b2b;
+  --color-ink-800: #1c2438;
+  --color-ink-700: #27324b;
+  --color-ink-600: #465370;
+  --color-ink-500: #6b7a99;
+  --color-ink-400: #8e9cb8;
+  --color-ink-300: #b8c2d6;
+  --color-ink-200: #d9dfe9;
+  --color-ink-100: #edf0f5;
+  --color-ink-50: #f5f7fa;
 
-  --color-pole-600: #b02822;
-  --color-pole-500: #d0342c;
-  --color-pole-400: #e0584f;
-  --color-pole-100: #fbe3e1;
+  /* Signature Luxury Gold accent (replaces legacy barber-pole red) */
+  --color-pole-600: #d99b10;
+  --color-pole-500: #f5b727;
+  --color-pole-400: #fcd34d;
+  --color-pole-100: #fef3c7;
 
-  --color-tide-700: #173f75;
-  --color-tide-600: #1f4e8c;
-  --color-tide-500: #2a5ea8;
-  --color-tide-100: #dde8f6;
+  /* Secondary Electric Blue accent */
+  --color-tide-700: #1d4ed8;
+  --color-tide-600: #2563eb;
+  --color-tide-500: #3b82f6;
+  --color-tide-100: #dbeafe;
 }
 
 @layer base {
@@ -39,90 +42,90 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-ink-50 font-sans text-[17px] leading-relaxed text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-50;
+    @apply bg-ink-50 font-sans text-[16px] leading-relaxed text-ink-900 antialiased transition-colors dark:bg-[#0C101B] dark:text-[#F1F5F9];
   }
   h1,
   h2,
   h3 {
-    @apply font-display font-bold leading-[1.05] tracking-wide text-ink-900 dark:text-white;
+    @apply font-display font-bold leading-[1.1] tracking-wide text-ink-900 dark:text-white;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-tide-500;
+    @apply outline-2 outline-offset-2 outline-pole-500;
   }
 }
 
 @layer components {
   .page {
-    @apply mx-auto w-full max-w-5xl px-4 sm:px-6;
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
   }
 
   /* ---------- buttons ---------- */
   .btn {
-    @apply inline-flex min-h-12 select-none items-center justify-center gap-2 rounded-md px-5 text-base font-semibold transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-all active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-pole-500 text-white hover:bg-pole-600;
+    @apply bg-pole-500 text-[#090C14] font-bold shadow-sm shadow-pole-500/20 hover:bg-pole-400;
   }
   .btn-dark {
-    @apply bg-ink-900 text-white hover:bg-ink-700 dark:bg-tide-600 dark:hover:bg-tide-500;
+    @apply bg-ink-900 text-white hover:bg-ink-700 dark:bg-[#1E263B] dark:text-white dark:ring-1 dark:ring-[#2E3A56] dark:hover:bg-[#26314C];
   }
   .btn-secondary {
-    @apply bg-white text-ink-900 ring-1 ring-inset ring-ink-300 hover:bg-ink-100 dark:bg-ink-800 dark:text-ink-50 dark:ring-ink-700 dark:hover:bg-ink-700;
+    @apply bg-white text-ink-900 ring-1 ring-inset ring-ink-300 hover:bg-ink-100 dark:bg-[#151B2B] dark:text-slate-200 dark:ring-[#26314A] dark:hover:bg-[#1C2438];
   }
   .btn-ghost {
-    @apply text-ink-700 hover:bg-ink-100 dark:text-ink-200 dark:hover:bg-ink-800;
+    @apply text-ink-700 hover:bg-ink-100 dark:text-slate-300 dark:hover:bg-[#1C2438];
   }
   .btn-ondark {
-    @apply bg-ink-800 text-ink-50 hover:bg-ink-700;
+    @apply bg-[#151B2B] text-slate-200 ring-1 ring-[#26314A] hover:bg-[#1E263B] hover:text-white;
   }
   .btn-danger {
-    @apply bg-pole-500 text-white hover:bg-pole-600;
+    @apply bg-rose-600 text-white hover:bg-rose-700;
   }
   .btn-sm {
-    @apply min-h-10 px-3.5 text-[15px];
+    @apply min-h-9 rounded-lg px-3.5 text-sm;
   }
 
   /* ---------- forms ---------- */
   .label {
-    @apply mb-1.5 block text-[15px] font-semibold text-ink-800 dark:text-ink-200;
+    @apply mb-1.5 block text-sm font-semibold text-ink-800 dark:text-slate-300;
   }
   .hint {
-    @apply mt-1.5 text-sm text-ink-500 dark:text-ink-400;
+    @apply mt-1.5 text-xs text-ink-500 dark:text-slate-400;
   }
   .input {
-    @apply block min-h-12 w-full rounded-md border-0 bg-white px-4 text-base text-ink-900 ring-1 ring-inset ring-ink-300 placeholder:text-ink-400 focus:ring-2 focus:ring-tide-500 dark:bg-ink-800 dark:text-white dark:ring-ink-700 dark:placeholder:text-ink-400;
+    @apply block min-h-11 w-full rounded-xl border-0 bg-white px-4 text-[15px] text-ink-900 ring-1 ring-inset ring-ink-300 placeholder:text-ink-400 focus:ring-2 focus:ring-pole-500 dark:bg-[#0F1422] dark:text-white dark:ring-[#26314A] dark:placeholder:text-slate-500;
   }
   .input[aria-invalid='true'] {
-    @apply ring-2 ring-pole-500;
+    @apply ring-2 ring-rose-500;
   }
   .field-error {
-    @apply mt-1.5 flex items-start gap-1.5 text-sm font-medium text-pole-600 dark:text-pole-400;
+    @apply mt-1.5 flex items-start gap-1.5 text-sm font-medium text-rose-600 dark:text-rose-400;
   }
 
   /* ---------- surfaces ---------- */
   .tile {
-    @apply rounded-lg bg-white ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-800;
+    @apply rounded-2xl bg-white ring-1 ring-ink-200/90 shadow-sm dark:bg-[#151B2B] dark:ring-[#232C42] dark:shadow-none;
   }
   .chip {
-    @apply inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[15px] font-semibold text-ink-700 ring-1 ring-inset ring-ink-300 transition-colors hover:bg-ink-100 dark:bg-ink-900 dark:text-ink-200 dark:ring-ink-700 dark:hover:bg-ink-800;
+    @apply inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-white px-3.5 text-sm font-semibold text-ink-700 ring-1 ring-inset ring-ink-300 transition-colors hover:bg-ink-100 dark:bg-[#151B2B] dark:text-slate-300 dark:ring-[#26314A] dark:hover:bg-[#1C2438] dark:hover:text-white;
   }
   .chip[aria-pressed='true'] {
-    @apply bg-ink-900 text-white ring-ink-900 dark:bg-pole-500 dark:text-white dark:ring-pole-500;
+    @apply bg-pole-500 text-[#090C14] font-bold ring-pole-500 dark:bg-pole-500/15 dark:text-pole-400 dark:ring-pole-500/50;
   }
   .skeleton {
-    @apply animate-pulse rounded-md bg-ink-200/70 dark:bg-ink-800;
+    @apply animate-pulse rounded-xl bg-ink-200/70 dark:bg-[#1C2438];
   }
 }
 
-/* Global dark-mode surface helpers so existing ink-* light surfaces adapt cleanly */
+/* Global dark-mode surface helpers so every component inherits the Midnight Navy + Gold dashboard look */
 .dark .bg-white {
-  background-color: var(--color-ink-900);
+  background-color: #151b2b;
 }
 .dark .bg-ink-50 {
-  background-color: var(--color-ink-800);
+  background-color: #0f1422;
 }
 .dark .bg-ink-100 {
-  background-color: var(--color-ink-800);
+  background-color: #1a2236;
 }
 .dark .text-ink-900 {
   color: #f8fafc;
@@ -137,35 +140,33 @@
   color: #94a3b8;
 }
 .dark .text-ink-500 {
-  color: #94a3b8;
+  color: #8e9cb8;
 }
 .dark .ring-ink-200 {
-  --tw-ring-color: var(--color-ink-700);
+  --tw-ring-color: #232c42;
 }
 .dark .border-ink-100,
 .dark .border-ink-200 {
-  border-color: var(--color-ink-800);
+  border-color: #232c42;
 }
 .dark .divide-ink-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: var(--color-ink-800);
+  border-color: #232c42;
 }
 
-/* Barber-pole stripe: progress fill and header edge. */
+/* Subtle metallic gold accent bar (replaces legacy red/blue barber pole stripe) */
 .pole-stripe {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--color-pole-500) 0 8px,
-    #fff 8px 16px,
-    var(--color-tide-500) 16px 24px,
-    #fff 24px 32px
-  );
+  background: linear-gradient(90deg, #f5b727 0%, #fcd34d 50%, #d99b10 100%);
 }
 
-/* Checkerboard floor tile: shown where a photo is missing. */
+/* Subtle grid tile for missing photo placeholders */
 .tile-floor {
   background-color: var(--color-ink-100);
   background-image: conic-gradient(var(--color-ink-200) 25%, transparent 0 50%, var(--color-ink-200) 0 75%, transparent 0);
   background-size: 28px 28px;
+}
+.dark .tile-floor {
+  background-color: #0f1422;
+  background-image: conic-gradient(#1a2236 25%, transparent 0 50%, #1a2236 0 75%, transparent 0);
 }
 
 /* ---------- modal / bottom sheet ---------- */

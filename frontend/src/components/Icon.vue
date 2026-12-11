@@ -54,6 +54,8 @@ const PATHS = {
   volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>',
   'volume-off': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M23 9l-6 6M17 9l6 6"/>',
   sparkles: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9L5 17zM19 15l.8 1.8L21.5 17.5l-1.7.7-.8 1.8-.8-1.8-1.7-.7 1.7-.7.8-1.8z"/>',
+  flag: '<path d="M4 21V4m0 0h12l-1.5 4.5L16 13H4"/>',
+  navigation: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
 };
 
 const html = computed(() => PATHS[props.name] ?? '');

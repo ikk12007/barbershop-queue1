@@ -4,6 +4,7 @@ import { customerApi } from '../api';
 import { useGeolocation } from '../composables/useGeolocation';
 import { usePolling } from '../composables/usePolling';
 import { useFavorites } from '../composables/useFavorites';
+import { activeShellTab } from '../composables/useShellNav';
 import { toast } from '../composables/useToast';
 import { haversineMeters, withinRadius } from '../utils/geo';
 import { formatMinutes } from '../utils/format';
@@ -25,6 +26,14 @@ const activeBooking = ref(null);
 const hideTracker = ref(false);
 const checkingActive = ref(true);
 const customerTab = ref('radar'); // 'radar' | 'history'
+watch(customerTab, (v) => { activeShellTab.value = v; }, { immediate: true });
+function onShellNav(e) {
+  const next = e.detail?.tab;
+  if (next === 'radar' || next === 'history') {
+    customerTab.value = next;
+    if (next === 'radar') browsingRadar.value = true;
+  }
+}
 
 const rawBarbers = ref([]);
 const demoPosition = ref(null);
@@ -203,6 +212,7 @@ function onGoHome() {
 
 onMounted(async () => {
   window.addEventListener('barbershop:go-home', onGoHome);
+  window.addEventListener('barbershop:nav', onShellNav);
   geo.start();
   await loadActive();
   if (!activeBooking.value && geo.position.value) {
@@ -212,6 +222,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('barbershop:go-home', onGoHome);
+  window.removeEventListener('barbershop:nav', onShellNav);
   poller.stop();
   geo.stop();
 });

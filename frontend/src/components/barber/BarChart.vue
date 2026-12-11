@@ -37,7 +37,7 @@ const bars = computed(() => {
       role="img"
       :aria-label="t('earnings.chartCaption')"
     >
-      <line x1="6" y1="144" :x2="Math.max(1, days.length) * 48 - 6" y2="144" stroke="#d5dae1" stroke-width="1" />
+      <line x1="6" y1="144" :x2="Math.max(1, days.length) * 48 - 6" y2="144" stroke="currentColor" stroke-opacity="0.18" stroke-width="1" />
       <g v-for="bar in bars" :key="bar.date">
         <rect
           :x="bar.x"
@@ -45,7 +45,7 @@ const bars = computed(() => {
           width="24"
           :height="bar.h"
           rx="4"
-          :fill="bar.isToday ? '#d0342c' : '#1f4e8c'"
+          :fill="bar.isToday ? '#F5B727' : '#D99B10'" :fill-opacity="bar.isToday ? '1' : '0.6'"
         />
         <text
           v-if="bar.revenue > 0"
@@ -54,7 +54,7 @@ const bars = computed(() => {
           text-anchor="middle"
           font-size="10"
           font-weight="600"
-          fill="#27384f"
+          fill="currentColor" class="text-ink-700 dark:text-slate-300"
         >
           {{ formatMoney(bar.revenue) }}
         </text>
@@ -64,7 +64,7 @@ const bars = computed(() => {
           text-anchor="middle"
           font-size="11"
           :font-weight="bar.isToday ? '700' : '500'"
-          :fill="bar.isToday ? '#b02822' : '#5f6e84'"
+          :fill="bar.isToday ? '#F5B727' : 'currentColor'" class="text-ink-500 dark:text-slate-400"
         >
           {{ bar.label }}
         </text>

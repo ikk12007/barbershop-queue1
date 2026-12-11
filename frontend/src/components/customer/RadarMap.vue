@@ -5,6 +5,7 @@ import { PROXIMITY_RADIUS_M, withinRadius } from '../../utils/geo';
 import { formatDistance, formatMinutes } from '../../utils/format';
 import { t, tp } from '../../i18n';
 import Icon from '../Icon.vue';
+import { openDirections } from '../../utils/navigation';
 
 const props = defineProps({
   position: { type: Object, required: true }, // { lat, lng, accuracy }
@@ -21,6 +22,7 @@ let map = null;
 let userMarker = null;
 let radiusCircle = null;
 let barberLayer = null;
+let routeLine = null;
 let resizeObserver = null;
 let fittedOnce = false;
 
@@ -122,6 +124,20 @@ function syncMap() {
     });
     marker.addTo(barberLayer);
   }
+
+  if (routeLine) {
+    routeLine.remove();
+    routeLine = null;
+  }
+  if (previewBarber.value && Number.isFinite(previewBarber.value.lat) && Number.isFinite(previewBarber.value.lng)) {
+    routeLine = L.polyline(
+      [
+        [props.position.lat, props.position.lng],
+        [previewBarber.value.lat, previewBarber.value.lng],
+      ],
+      { color: '#F5B727', weight: 3.5, dashArray: '7, 7', opacity: 0.95 },
+    ).addTo(map);
+  }
 }
 
 onMounted(() => {
@@ -204,13 +220,25 @@ onBeforeUnmount(() => {
           {{ previewBarber.queue_count > 0 ? tp('radar.queuesAhead', previewBarber.queue_count) : t('radar.noQueue') }}
           · {{ formatMinutes(previewBarber.estimated_wait_minutes) }}
         </span>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm min-h-9 px-3 text-xs"
-          @click="emit('select', previewBarber)"
-        >
-          {{ t('featured.viewProfile') }}
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button
+            v-if="previewBarber.lat != null && previewBarber.lng != null"
+            type="button"
+            class="btn btn-secondary btn-sm min-h-9 px-2.5 text-xs"
+            :title="t('nav.directions')"
+            @click="openDirections(previewBarber.lat, previewBarber.lng, position?.lat, position?.lng)"
+          >
+            <Icon name="navigation" :size="14" />
+            {{ t('nav.directionsShort') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm min-h-9 px-3 text-xs"
+            @click="emit('select', previewBarber)"
+          >
+            {{ t('featured.viewProfile') }}
+          </button>
+        </div>
       </div>
     </div>
 

@@ -11,6 +11,7 @@ import Icon from '../Icon.vue';
 const loading = ref(true);
 const analytics = ref(null);
 const savingSettings = ref(false);
+const maxBarberRev = computed(() => Math.max(1, ...(analytics.value?.top_barbers || []).map((b) => Number(b.revenue || 0))));
 const settingsForm = reactive({ promptpay_id: '', shop_name: '' });
 
 async function load() {
@@ -164,24 +165,32 @@ onMounted(load);
             {{ t('analytics.noData') }}
           </p>
           <ul v-else class="divide-y divide-ink-100">
-            <li v-for="(b, idx) in analytics.top_barbers" :key="b.id" class="flex items-center justify-between gap-3 px-5 py-3.5">
-              <div class="flex min-w-0 items-center gap-3">
-                <span class="grid size-7 shrink-0 place-items-center rounded-full bg-ink-100 text-xs font-bold text-ink-700">
-                  {{ idx + 1 }}
-                </span>
-                <div class="min-w-0">
-                  <p class="truncate font-semibold text-ink-900">{{ b.shop_name || b.name }}</p>
-                  <p class="text-xs text-ink-500">
-                    {{ t('analytics.cutsCount', { n: b.cuts }) }}
-                    <span v-if="b.rating_avg"> · ★ {{ b.rating_avg }}</span>
+            <li v-for="(b, idx) in analytics.top_barbers" :key="b.id" class="space-y-2 px-5 py-3.5">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-2.5">
+                  <span class="grid size-7 shrink-0 place-items-center rounded-full bg-pole-500/15 text-xs font-bold text-pole-500">
+                    {{ idx + 1 }}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="truncate font-semibold text-ink-900">{{ b.shop_name || b.name }}</p>
+                    <p class="text-xs text-ink-500">
+                      {{ t('analytics.cutsCount', { n: b.cuts }) }}
+                      <span v-if="b.rating_avg"> · ★ {{ b.rating_avg }}</span>
+                    </p>
+                  </div>
+                </div>
+                <div class="shrink-0 text-right">
+                  <p class="font-bold text-pole-500">{{ formatMoney(b.revenue) }}</p>
+                  <p class="text-xs font-semibold text-emerald-500">
+                    {{ t('analytics.adminShare3', { amount: formatMoney(b.admin_commission) }) }}
                   </p>
                 </div>
               </div>
-              <div class="shrink-0 text-right">
-                <p class="font-bold text-ink-900">{{ formatMoney(b.revenue) }}</p>
-                <p class="text-xs font-semibold text-emerald-700">
-                  {{ t('analytics.adminShare3', { amount: formatMoney(b.admin_commission) }) }}
-                </p>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-ink-100 dark:bg-[#0F1422]">
+                <div
+                  class="h-full rounded-full bg-gradient-to-r from-pole-600 to-pole-400 transition-all duration-500"
+                  :style="{ width: `${Math.max(8, Math.round((Number(b.revenue || 0) / maxBarberRev) * 100))}%` }"
+                />
               </div>
             </li>
           </ul>

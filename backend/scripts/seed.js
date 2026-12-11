@@ -96,6 +96,25 @@ async function upsertUser({ gmail, first, last, role, password, birth = '1990-01
        ON CONFLICT (key) DO NOTHING`,
     );
 
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS barber_reports (
+        id           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        booking_id   INTEGER     REFERENCES bookings(id) ON DELETE SET NULL,
+        customer_id  INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        barber_id    INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        reason       VARCHAR(40) NOT NULL CHECK (reason IN ('overcharge', 'rude_behavior', 'no_show', 'hygiene', 'other')),
+        extra_amount NUMERIC(10, 2),
+        details      TEXT        NOT NULL,
+        status       VARCHAR(20) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'reviewing', 'resolved', 'dismissed')),
+        admin_note   TEXT        NOT NULL DEFAULT '',
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        resolved_at  TIMESTAMPTZ
+      )
+    `);
+    await query(`CREATE INDEX IF NOT EXISTS idx_barber_reports_status ON barber_reports (status, created_at DESC)`);
+    await query(`CREATE INDEX IF NOT EXISTS idx_barber_reports_barber ON barber_reports (barber_id, created_at DESC)`);
+
     // ---- catalogue ----
     const have = await query('SELECT COUNT(*)::int AS n FROM haircuts');
     if (have.rows[0].n === 0) {

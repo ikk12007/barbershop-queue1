@@ -5,11 +5,16 @@ import { formatMoney } from '../../utils/format';
 import { STATUS_LABEL } from '../../utils/status';
 import { t } from '../../i18n';
 import SafeImage from '../SafeImage.vue';
+import ReportBarberModal from './ReportBarberModal.vue';
 import Icon from '../Icon.vue';
 
 const emit = defineEmits(['rebook']);
 
 const loading = ref(true);
+const myReports = ref([]);
+const reportTarget = ref(null);
+const reportOpen = ref(false);
+function openReport(b) { reportTarget.value = b; reportOpen.value = true; }
 const bookings = ref([]);
 const loyalty = ref({
   completed_count: 0,
@@ -239,17 +244,64 @@ defineExpose({ reload: load });
             </div>
           </div>
 
-          <button
-            v-if="b.status === 'completed'"
-            type="button"
-            class="btn btn-dark btn-sm shrink-0"
-            @click="emit('rebook', { barber_id: b.barber_id, haircut_id: b.haircut_id })"
-          >
-            <Icon name="refresh" :size="15" />
-            {{ t('history.rebookBtn') }}
-          </button>
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              v-if="b.status === 'completed'"
+              type="button"
+              class="btn btn-dark btn-sm"
+              @click="emit('rebook', { barber_id: b.barber_id, haircut_id: b.haircut_id })"
+            >
+              <Icon name="refresh" :size="15" />
+              {{ t('history.rebookBtn') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm text-rose-500 hover:bg-rose-500/10"
+              @click="openReport(b)"
+            >
+              <Icon name="flag" :size="15" />
+              {{ t('report.btn') }}
+            </button>
+          </div>
         </li>
       </ul>
     </div>
+
+    <!-- Submitted Reports & Status -->
+    <div v-if="myReports.length" class="tile overflow-hidden">
+      <div class="border-b border-ink-100 px-5 py-4">
+        <h2 class="text-xl">{{ t('report.myReportsHeading') }}</h2>
+      </div>
+      <ul class="divide-y divide-ink-100">
+        <li v-for="r in myReports" :key="r.id" class="space-y-1.5 px-5 py-4 text-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-bold text-rose-500">
+                {{ t(`report.reason_${r.reason}`) }}
+              </span>
+              <span v-if="r.extra_amount != null" class="rounded-full bg-pole-500/20 px-2 py-0.5 text-xs font-bold text-pole-500">
+                +{{ formatMoney(r.extra_amount) }}
+              </span>
+              <span class="font-semibold text-ink-900">{{ r.barber_shop_name || r.barber_name }}</span>
+            </div>
+            <span class="rounded-full bg-ink-100 px-2.5 py-0.5 text-xs font-semibold text-ink-700">
+              {{ t(`report.status_${r.status}`) }}
+            </span>
+          </div>
+          <p class="text-ink-600">{{ r.details }}</p>
+          <p v-if="r.admin_note" class="rounded-lg bg-pole-500/10 px-3 py-1.5 text-xs text-pole-600 dark:text-pole-400">
+            {{ t('report.adminNoteLabel') }}: {{ r.admin_note }}
+          </p>
+        </li>
+      </ul>
+    </div>
+
+    <ReportBarberModal
+      v-model="reportOpen"
+      :barber-id="reportTarget?.barber_id ?? null"
+      :barber-name="reportTarget?.barber_name || ''"
+      :booking-id="reportTarget?.id ?? null"
+      @submitted="load"
+    />
   </div>
 </template>

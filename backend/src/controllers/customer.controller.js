@@ -183,7 +183,44 @@ const sendMessage = asyncHandler(async (req, res) => {
   res.status(201).json({ data: { ...rows[0], sender_name } });
 });
 
+
+const createReport = asyncHandler(async (req, res) => {
+  const { barber_id, booking_id, reason, extra_amount, details } = req.body;
+  const bCheck = await query(`SELECT id FROM users WHERE id = $1 AND role = 'barber'`, [barber_id]);
+  if (!bCheck.rowCount) throw new AppError(404, 'Barber not found', 'BARBER_NOT_FOUND');
+
+  if (booking_id != null) {
+    const bk = await query('SELECT id, customer_id, barber_id FROM bookings WHERE id = $1', [booking_id]);
+    if (!bk.rowCount || bk.rows[0].customer_id !== req.user.id || bk.rows[0].barber_id !== barber_id) {
+      throw new AppError(404, 'Booking not found', 'BOOKING_NOT_FOUND');
+    }
+  }
+
+  const { rows } = await query(
+    `INSERT INTO barber_reports (booking_id, customer_id, barber_id, reason, extra_amount, details)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, booking_id, barber_id, reason, extra_amount, details, status, admin_note, created_at`,
+    [booking_id ?? null, req.user.id, barber_id, reason, reason === 'overcharge' ? (extra_amount ?? null) : null, details],
+  );
+  res.status(201).json({ data: rows[0] });
+});
+
+const listMyReports = asyncHandler(async (req, res) => {
+  const { rows } = await query(
+    `SELECT r.id, r.booking_id, r.barber_id, r.reason, r.extra_amount, r.details, r.status, r.admin_note,
+            r.created_at, r.resolved_at,
+            (bu.first_name || ' ' || bu.last_name) AS barber_name, bu.shop_name AS barber_shop_name
+       FROM barber_reports r
+       JOIN users bu ON bu.id = r.barber_id
+      WHERE r.customer_id = $1
+      ORDER BY r.created_at DESC
+      LIMIT 30`,
+    [req.user.id],
+  );
+  res.json({ data: rows });
+});
+
 module.exports = {
   listHaircuts, getShopSettings, nearby, joinQueue, active, history, getBooking, cancel,
-  createReview, listBarberReviews, listMessages, sendMessage,
+  createReview, listBarberReviews, listMessages, sendMessage, createReport, listMyReports,
 };

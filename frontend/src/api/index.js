@@ -29,6 +29,8 @@ export const customerApi = {
   cancel: (id, opts) => unwrap(http.post(`/bookings/${id}/cancel`, {}, opts)),
   review: (id, body, opts) => unwrap(http.post(`/bookings/${id}/review`, body, opts)),
   barberReviews: (barberId, opts) => unwrap(http.get(`/barbers/${barberId}/reviews`, opts)),
+  createReport: (body, opts) => unwrap(http.post('/reports', body, opts)),
+  myReports: (opts) => unwrap(http.get('/reports', opts)),
 };
 
 export const barberApi = {
@@ -62,4 +64,6 @@ export const adminApi = {
   deleteHaircut: (id, opts) => http.delete(`/admin/haircuts/${id}`, opts).then(() => null),
   analytics: (opts) => unwrap(http.get('/admin/analytics', opts)),
   updateSettings: (body, opts) => unwrap(http.put('/admin/settings', body, opts)),
+  reports: (opts) => unwrap(http.get('/admin/reports', opts)),
+  updateReport: (id, body, opts) => unwrap(http.patch(`/admin/reports/${id}`, body, opts)),
 };

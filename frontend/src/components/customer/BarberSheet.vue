@@ -3,6 +3,8 @@ import { ref, computed, watch } from 'vue';
 import BaseModal from '../BaseModal.vue';
 import PortfolioGallery from './PortfolioGallery.vue';
 import Icon from '../Icon.vue';
+import ReportBarberModal from './ReportBarberModal.vue';
+import { openDirections } from '../../utils/navigation';
 import { customerApi } from '../../api';
 import { errorText } from '../../api/http';
 import { toast } from '../../composables/useToast';
@@ -19,6 +21,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'booked', 'refresh']);
 
 const { isFavorite, toggleFavorite } = useFavorites();
+const reportOpen = ref(false);
 const selectedHaircutId = ref(null);
 const booking = ref(false);
 const inlineError = ref('');
@@ -144,15 +147,34 @@ async function submitJoin(retried = false) {
           </span>
         </div>
 
-        <button
-          type="button"
-          class="btn btn-secondary btn-sm"
-          :class="isFavorite(barber.id) ? 'text-pole-500' : ''"
-          @click="onToggleFav"
-        >
-          <Icon :name="isFavorite(barber.id) ? 'heart-filled' : 'heart'" :size="17" />
-          {{ isFavorite(barber.id) ? t('favorite.savedBtn') : t('favorite.saveBtn') }}
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="barber.lat != null && barber.lng != null"
+            type="button"
+            class="btn btn-primary btn-sm"
+            @click="openDirections(barber.lat, barber.lng, position?.lat, position?.lng)"
+          >
+            <Icon name="navigation" :size="16" />
+            {{ t('nav.directions') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :class="isFavorite(barber.id) ? 'text-pole-500' : ''"
+            @click="onToggleFav"
+          >
+            <Icon :name="isFavorite(barber.id) ? 'heart-filled' : 'heart'" :size="17" />
+            {{ isFavorite(barber.id) ? t('favorite.savedBtn') : t('favorite.saveBtn') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm text-rose-500 hover:bg-rose-500/10"
+            @click="reportOpen = true"
+          >
+            <Icon name="flag" :size="16" />
+            {{ t('report.btn') }}
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-3">

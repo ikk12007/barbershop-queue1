@@ -203,7 +203,43 @@ const updateSettings = asyncHandler(async (req, res) => {
   });
 });
 
+
+const listReports = asyncHandler(async (_req, res) => {
+  const { rows } = await query(
+    `SELECT r.id, r.booking_id, r.customer_id, r.barber_id, r.reason, r.extra_amount, r.details,
+            r.status, r.admin_note, r.created_at, r.resolved_at,
+            (cu.first_name || ' ' || cu.last_name) AS customer_name, cu.gmail AS customer_gmail,
+            (bu.first_name || ' ' || bu.last_name) AS barber_name, bu.shop_name AS barber_shop_name,
+            b.queue_number, b.price_charged
+       FROM barber_reports r
+       JOIN users cu ON cu.id = r.customer_id
+       JOIN users bu ON bu.id = r.barber_id
+       LEFT JOIN bookings b ON b.id = r.booking_id
+      ORDER BY CASE WHEN r.status = 'open' THEN 0 WHEN r.status = 'reviewing' THEN 1 ELSE 2 END,
+               r.created_at DESC
+      LIMIT 100`,
+  );
+  const openCount = rows.filter((r) => r.status === 'open' || r.status === 'reviewing').length;
+  res.json({ data: { reports: rows, open_count: openCount } });
+});
+
+const updateReport = asyncHandler(async (req, res) => {
+  const { status, admin_note } = req.body;
+  const resolved = status === 'resolved' || status === 'dismissed';
+  const { rows } = await query(
+    `UPDATE barber_reports
+        SET status = $1,
+            admin_note = COALESCE($2, admin_note),
+            resolved_at = CASE WHEN $3 THEN NOW() ELSE NULL END
+      WHERE id = $4
+      RETURNING id, booking_id, customer_id, barber_id, reason, extra_amount, details, status, admin_note, created_at, resolved_at`,
+    [status, admin_note !== undefined ? admin_note : null, resolved, req.params.id],
+  );
+  if (!rows.length) throw new AppError(404, 'Report not found', 'REPORT_NOT_FOUND');
+  res.json({ data: rows[0] });
+});
+
 module.exports = {
   createBarber, listBarbers, updateBarberShop, createHaircut, updateHaircut, deleteHaircut,
-  getAnalytics, updateSettings,
+  getAnalytics, updateSettings, listReports, updateReport,
 };

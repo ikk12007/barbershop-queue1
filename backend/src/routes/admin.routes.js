@@ -17,5 +17,7 @@ router.delete('/haircuts/:id', validate({ params: s.idParams }), c.deleteHaircut
 
 router.get('/analytics', c.getAnalytics);
 router.put('/settings', validate({ body: s.shopSettingsBody }), c.updateSettings);
+router.get('/reports', c.listReports);
+router.patch('/reports/:id', validate({ params: s.idParams, body: s.updateReport }), c.updateReport);
 
 module.exports = router;

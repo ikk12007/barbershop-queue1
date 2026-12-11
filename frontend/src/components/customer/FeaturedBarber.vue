@@ -4,6 +4,7 @@ import { formatDistance, formatMoney } from '../../utils/format';
 import { t } from '../../i18n';
 import SafeImage from '../SafeImage.vue';
 import Icon from '../Icon.vue';
+import { openDirections } from '../../utils/navigation';
 
 const props = defineProps({
   barbers: { type: Array, default: () => [] },
@@ -85,10 +86,21 @@ function initials(name) {
           </div>
         </div>
 
-        <button type="button" class="btn btn-primary btn-sm shrink-0" @click="emit('select', featured)">
-          {{ t('featured.viewProfile') }}
-          <Icon name="chevron-right" :size="16" />
-        </button>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            v-if="featured.lat != null && featured.lng != null"
+            type="button"
+            class="btn btn-secondary btn-sm"
+            @click="openDirections(featured.lat, featured.lng)"
+          >
+            <Icon name="navigation" :size="15" />
+            {{ t('nav.directionsShort') }}
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" @click="emit('select', featured)">
+            {{ t('featured.viewProfile') }}
+            <Icon name="chevron-right" :size="16" />
+          </button>
+        </div>
       </div>
 
       <!-- Portfolio strip -->

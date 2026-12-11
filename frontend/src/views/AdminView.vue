@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue';
+import { reactive, ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { adminApi } from '../api';
 import { errorText } from '../api/http';
 import { toast } from '../composables/useToast';
@@ -16,10 +16,14 @@ import PasswordField from '../components/PasswordField.vue';
 import AdminAnalytics from '../components/admin/AdminAnalytics.vue';
 import AdminCatalog from '../components/admin/AdminCatalog.vue';
 import AdminBarberShopModal from '../components/admin/AdminBarberShopModal.vue';
+import AdminReports from '../components/admin/AdminReports.vue';
+import { activeShellTab } from '../composables/useShellNav';
 import Icon from '../components/Icon.vue';
 
 const today = localDateString();
-const activeTab = ref('analytics'); // 'analytics' | 'barbers' | 'catalog'
+const activeTab = ref('analytics'); // 'analytics' | 'barbers' | 'catalog' | 'reports'
+const openReportsCount = ref(0);
+watch(activeTab, (v) => { activeShellTab.value = v; }, { immediate: true });
 const barbers = ref([]);
 const loading = ref(true);
 const editingShopBarber = ref(null);
@@ -124,7 +128,16 @@ async function onSubmit() {
   }
 }
 
-onMounted(loadBarbers);
+function onShellNav(e) {
+  const next = e.detail?.tab;
+  if (['analytics', 'barbers', 'catalog', 'reports'].includes(next)) activeTab.value = next;
+}
+onMounted(() => {
+  loadBarbers();
+  adminApi.reports({ silent: true }).then((r) => { openReportsCount.value = r?.open_count ?? 0; }).catch(() => {});
+  window.addEventListener('barbershop:nav', onShellNav);
+});
+onBeforeUnmount(() => window.removeEventListener('barbershop:nav', onShellNav));
 </script>
 
 <template>
@@ -168,12 +181,31 @@ onMounted(loadBarbers);
           <Icon name="scissors" :size="16" />
           {{ t('admin.tabCatalog') }}
         </button>
+        <button
+          type="button"
+          role="tab"
+          class="chip"
+          :aria-selected="activeTab === 'reports'"
+          :aria-pressed="activeTab === 'reports'"
+          @click="activeTab = 'reports'"
+        >
+          <Icon name="flag" :size="16" />
+          {{ t('admin.tabReports') }}
+          <span
+            v-if="openReportsCount > 0"
+            class="ml-0.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
+          >
+            {{ openReportsCount }}
+          </span>
+        </button>
       </div>
     </div>
 
     <AdminAnalytics v-if="activeTab === 'analytics'" />
 
     <AdminCatalog v-else-if="activeTab === 'catalog'" />
+
+    <AdminReports v-else-if="activeTab === 'reports'" @open-count="openReportsCount = $event" />
 
     <div v-else class="grid gap-6 lg:grid-cols-12">
       <!-- Barber list -->

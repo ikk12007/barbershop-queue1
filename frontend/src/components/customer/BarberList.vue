@@ -6,6 +6,7 @@ import { useFavorites } from '../../composables/useFavorites';
 import { toast } from '../../composables/useToast';
 import { t, tp } from '../../i18n';
 import Icon from '../Icon.vue';
+import { openDirections } from '../../utils/navigation';
 
 const props = defineProps({
   barbers: { type: Array, default: () => [] },
@@ -170,17 +171,26 @@ function onToggleFav(barber) {
             </div>
           </button>
 
-          <div class="flex shrink-0 flex-col items-center gap-2">
+          <div class="flex shrink-0 flex-col items-center gap-1.5">
             <button
               type="button"
-              class="grid size-9 place-items-center rounded-full transition-colors hover:bg-pole-100"
+              class="grid size-9 place-items-center rounded-full transition-colors hover:bg-pole-500/15"
               :class="isFavorite(b.id) ? 'text-pole-500' : 'text-ink-400'"
               :aria-label="t('favorite.toggleAria')"
               @click.stop="onToggleFav(b)"
             >
-              <Icon :name="isFavorite(b.id) ? 'heart-filled' : 'heart'" :size="19" />
+              <Icon :name="isFavorite(b.id) ? 'heart-filled' : 'heart'" :size="18" />
             </button>
-            <Icon name="chevron-right" :size="20" class="text-ink-400" />
+            <button
+              v-if="b.lat != null && b.lng != null"
+              type="button"
+              class="grid size-9 place-items-center rounded-full text-ink-400 transition-colors hover:bg-pole-500/15 hover:text-pole-500"
+              :title="t('nav.directions')"
+              :aria-label="t('nav.directions')"
+              @click.stop="openDirections(b.lat, b.lng)"
+            >
+              <Icon name="navigation" :size="16" />
+            </button>
           </div>
         </div>
       </li>

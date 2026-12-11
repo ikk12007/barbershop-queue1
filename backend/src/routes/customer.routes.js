@@ -17,5 +17,7 @@ router.post('/bookings/:id/review', authorize('customer'), validate({ params: s.
 router.get('/bookings/:id/messages', validate({ params: s.idParams }), c.listMessages);
 router.post('/bookings/:id/messages', validate({ params: s.idParams, body: s.messageBody }), c.sendMessage);
 router.get('/barbers/:id/reviews', validate({ params: s.idParams }), c.listBarberReviews);
+router.get('/reports', authorize('customer'), c.listMyReports);
+router.post('/reports', authorize('customer'), validate({ body: s.createReport }), c.createReport);
 
 module.exports = router;

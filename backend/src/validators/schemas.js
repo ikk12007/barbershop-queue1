@@ -106,8 +106,20 @@ const shopSettingsBody = z.object({
   shop_name: z.string().trim().min(1).max(80).optional(),
 }).strict();
 
+const createReport = z.object({
+  barber_id: positiveInt,
+  booking_id: positiveInt.nullable().optional(),
+  reason: z.enum(['overcharge', 'rude_behavior', 'no_show', 'hygiene', 'other']),
+  extra_amount: z.number().min(0).max(100000).nullable().optional(),
+  details: z.string().trim().min(5, 'Please provide at least 5 characters').max(1500),
+}).strict();
+const updateReport = z.object({
+  status: z.enum(['open', 'reviewing', 'resolved', 'dismissed']),
+  admin_note: z.string().trim().max(1000).optional(),
+}).strict();
+
 module.exports = {
   idParams, register, login, nearbyQuery, joinQueue, reviewBody, messageBody, breakBody, avatarBody, walkInBody,
   statusBody, locationBody, scheduleBody, scheduleQuery, earningsQuery, transactionsQuery,
-  skillParams, skillBody, createHaircut, updateHaircut, createBarber, updateBarberShop, shopSettingsBody,
+  skillParams, skillBody, createHaircut, updateHaircut, createBarber, updateBarberShop, shopSettingsBody, createReport, updateReport,
 };

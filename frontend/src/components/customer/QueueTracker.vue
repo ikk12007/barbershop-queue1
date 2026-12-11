@@ -12,6 +12,8 @@ import SafeImage from '../SafeImage.vue';
 import ConfirmDialog from '../ConfirmDialog.vue';
 import BookingChat from '../BookingChat.vue';
 import PromptPayQr from '../PromptPayQr.vue';
+import ReportBarberModal from './ReportBarberModal.vue';
+import { openDirections } from '../../utils/navigation';
 import Icon from '../Icon.vue';
 
 const props = defineProps({
@@ -28,6 +30,7 @@ const statusBanner = ref('');
 const shopSettings = ref({ promptpay_id: '0812345678', shop_name: 'Barbershop Queue' });
 
 const confirmOpen = ref(false);
+const reportOpen = ref(false);
 const cancelling = ref(false);
 const reviewRating = ref(5);
 const reviewComment = ref('');
@@ -270,7 +273,31 @@ async function leaveQueue() {
               {{ t('tracker.priceLabel') }}:
               <span class="font-bold text-ink-900">{{ formatMoney(booking.price_charged) }}</span>
             </p>
+            <p v-if="booking.barber?.open_time" class="text-xs text-ink-500">
+              {{ t('shop.hours', { open: booking.barber.open_time, close: booking.barber.close_time || '20:00' }) }}
+            </p>
           </div>
+        </div>
+
+        <!-- Navigate to shop + Report barber quick actions -->
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button
+            v-if="booking.barber?.lat != null && booking.barber?.lng != null"
+            type="button"
+            class="btn btn-primary btn-sm flex-1"
+            @click="openDirections(booking.barber.lat, booking.barber.lng)"
+          >
+            <Icon name="navigation" :size="16" />
+            {{ t('nav.directionsToShop') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm text-rose-500 hover:bg-rose-500/10"
+            @click="reportOpen = true"
+          >
+            <Icon name="flag" :size="16" />
+            {{ t('report.btn') }}
+          </button>
         </div>
 
         <!-- PromptPay QR when completed -->
@@ -364,6 +391,12 @@ async function leaveQueue() {
       :cancel-label="t('tracker.leaveCancel')"
       :loading="cancelling"
       @confirm="leaveQueue"
+    />
+    <ReportBarberModal
+      v-model="reportOpen"
+      :barber-id="booking.barber?.id ?? null"
+      :barber-name="booking.barber?.shop_name || booking.barber?.name || ''"
+      :booking-id="booking.id"
     />
   </section>
 </template>
