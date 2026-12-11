@@ -62,7 +62,50 @@ onMounted(load);
     </div>
 
     <template v-else-if="analytics">
-      <!-- Shop KPI Row -->
+      <!-- Admin 3% Commission Highlight Card -->
+      <div class="tile overflow-hidden">
+        <div class="pole-stripe h-1.5" aria-hidden="true" />
+        <div class="p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl">{{ t('analytics.commissionHeading') }}</h2>
+              <p class="text-sm text-ink-600">{{ t('analytics.commissionSubtitle') }}</p>
+            </div>
+            <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+              3% / {{ t('analytics.perBarber') }}
+            </span>
+          </div>
+
+          <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-lg bg-emerald-50/70 p-3.5 ring-1 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-800">
+              <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{{ t('analytics.commToday') }}</p>
+              <p class="mt-1 font-display text-2xl font-bold text-emerald-700 dark:text-emerald-200">
+                {{ formatMoney(analytics.summary.today_commission) }}
+              </p>
+            </div>
+            <div class="rounded-lg bg-emerald-50/70 p-3.5 ring-1 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-800">
+              <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{{ t('analytics.commWeek') }}</p>
+              <p class="mt-1 font-display text-2xl font-bold text-emerald-700 dark:text-emerald-200">
+                {{ formatMoney(analytics.summary.week_commission) }}
+              </p>
+            </div>
+            <div class="rounded-lg bg-emerald-50/70 p-3.5 ring-1 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-800">
+              <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{{ t('analytics.commMonth') }}</p>
+              <p class="mt-1 font-display text-2xl font-bold text-emerald-700 dark:text-emerald-200">
+                {{ formatMoney(analytics.summary.month_commission) }}
+              </p>
+            </div>
+            <div class="rounded-lg bg-tide-100/70 p-3.5 ring-1 ring-tide-500/30 dark:bg-ink-800">
+              <p class="text-xs font-semibold text-tide-700 dark:text-tide-100">{{ t('analytics.commTotal') }}</p>
+              <p class="mt-1 font-display text-2xl font-bold text-tide-700 dark:text-white">
+                {{ formatMoney(analytics.summary.total_commission) }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shop Gross Revenue KPI Row -->
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="tile p-4">
           <p class="text-xs font-semibold text-ink-500">{{ t('analytics.todayRev') }}</p>
@@ -111,7 +154,7 @@ onMounted(load);
         <BarChart :days="analytics.daily" :today-date="analytics.today" />
       </div>
 
-      <!-- Top Barbers & Top Haircuts -->
+      <!-- Per-Barber 3% Commission & Top Haircuts -->
       <div class="grid gap-6 lg:grid-cols-2">
         <div class="tile overflow-hidden">
           <div class="border-b border-ink-100 px-5 py-4">
@@ -122,19 +165,24 @@ onMounted(load);
           </p>
           <ul v-else class="divide-y divide-ink-100">
             <li v-for="(b, idx) in analytics.top_barbers" :key="b.id" class="flex items-center justify-between gap-3 px-5 py-3.5">
-              <div class="flex items-center gap-3">
+              <div class="flex min-w-0 items-center gap-3">
                 <span class="grid size-7 shrink-0 place-items-center rounded-full bg-ink-100 text-xs font-bold text-ink-700">
                   {{ idx + 1 }}
                 </span>
-                <div>
-                  <p class="font-semibold text-ink-900">{{ b.name }}</p>
+                <div class="min-w-0">
+                  <p class="truncate font-semibold text-ink-900">{{ b.shop_name || b.name }}</p>
                   <p class="text-xs text-ink-500">
                     {{ t('analytics.cutsCount', { n: b.cuts }) }}
                     <span v-if="b.rating_avg"> · ★ {{ b.rating_avg }}</span>
                   </p>
                 </div>
               </div>
-              <span class="font-bold text-ink-900">{{ formatMoney(b.revenue) }}</span>
+              <div class="shrink-0 text-right">
+                <p class="font-bold text-ink-900">{{ formatMoney(b.revenue) }}</p>
+                <p class="text-xs font-semibold text-emerald-700">
+                  {{ t('analytics.adminShare3', { amount: formatMoney(b.admin_commission) }) }}
+                </p>
+              </div>
             </li>
           </ul>
         </div>

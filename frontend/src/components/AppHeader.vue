@@ -11,10 +11,21 @@ import LangSwitch from './LangSwitch.vue';
 
 const { user, role, isAuthenticated, logout } = useAuth();
 const { isDark, toggleTheme } = useTheme();
-const { supported: notifSupported, permission: notifPermission, requestPermission } = useNotifications();
+const {
+  supported: notifSupported,
+  permission: notifPermission,
+  alerts,
+  unreadCount,
+  soundEnabled,
+  toggleSound,
+  requestPermission,
+  markAllRead,
+  clearAlerts,
+} = useNotifications();
 const route = useRoute();
 const router = useRouter();
 const menuOpen = ref(false);
+const bellOpen = ref(false);
 
 const homePath = computed(() => (isAuthenticated.value ? homeFor(role.value) : '/login'));
 const displayName = computed(() => {
@@ -30,10 +41,18 @@ const links = computed(() => {
   return [];
 });
 
-watch(() => route.fullPath, () => { menuOpen.value = false; });
+watch(() => route.fullPath, () => {
+  menuOpen.value = false;
+  bellOpen.value = false;
+});
 
 function goHome() {
   window.dispatchEvent(new CustomEvent('barbershop:go-home'));
+}
+
+function toggleBell() {
+  bellOpen.value = !bellOpen.value;
+  if (bellOpen.value && unreadCount.value > 0) markAllRead();
 }
 
 async function enableNotifications() {
@@ -48,12 +67,13 @@ async function enableNotifications() {
 function signOut() {
   logout();
   menuOpen.value = false;
+  bellOpen.value = false;
   router.push({ name: 'login' });
 }
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 bg-ink-900 text-ink-50" @keydown.esc="menuOpen = false">
+  <header class="sticky top-0 z-40 bg-ink-900 text-ink-50" @keydown.esc="menuOpen = false; bellOpen = false">
     <div class="page flex h-16 items-center gap-2 sm:gap-3">
       <RouterLink
         :to="homePath"
@@ -81,16 +101,69 @@ function signOut() {
       </nav>
 
       <div class="ml-auto flex items-center gap-1.5 sm:gap-2">
-        <button
-          v-if="isAuthenticated && notifSupported && notifPermission !== 'granted'"
-          type="button"
-          class="grid size-10 place-items-center rounded-md text-ink-200 hover:bg-ink-800 hover:text-white"
-          :title="t('notify.enableBtn')"
-          :aria-label="t('notify.enableBtn')"
-          @click="enableNotifications"
-        >
-          <Icon name="bell" :size="19" />
-        </button>
+        <!-- Notification Bell with badge counter & Sound Effect toggle -->
+        <div v-if="isAuthenticated" class="relative">
+          <button
+            type="button"
+            class="relative grid size-10 place-items-center rounded-md text-ink-200 hover:bg-ink-800 hover:text-white"
+            :title="t('notify.bellTitle')"
+            :aria-label="t('notify.bellTitle')"
+            @click="toggleBell"
+          >
+            <Icon name="bell" :size="19" />
+            <span
+              v-if="unreadCount > 0"
+              class="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-pole-500 px-1 text-[10px] font-bold leading-4 text-white"
+            >
+              {{ unreadCount > 9 ? '9+' : unreadCount }}
+            </span>
+          </button>
+
+          <div
+            v-if="bellOpen"
+            class="absolute right-0 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-lg bg-white text-ink-900 shadow-xl ring-1 ring-ink-200 dark:bg-ink-900 dark:text-ink-100 dark:ring-ink-700"
+          >
+            <div class="flex items-center justify-between border-b border-ink-100 px-3.5 py-2.5 dark:border-ink-800">
+              <span class="text-sm font-bold">{{ t('notify.bellTitle') }}</span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors"
+                  :class="soundEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-ink-100 text-ink-600'"
+                  @click="toggleSound"
+                >
+                  <Icon :name="soundEnabled ? 'volume' : 'volume-off'" :size="14" />
+                  {{ soundEnabled ? t('notify.soundOn') : t('notify.soundOff') }}
+                </button>
+              </div>
+            </div>
+
+            <div v-if="notifSupported && notifPermission !== 'granted'" class="border-b border-ink-100 bg-tide-100/60 px-3.5 py-2 text-xs dark:border-ink-800 dark:bg-ink-800">
+              <button type="button" class="font-semibold text-tide-700 underline dark:text-tide-100" @click="enableNotifications">
+                {{ t('notify.enableBtn') }}
+              </button>
+            </div>
+
+            <div class="max-h-64 overflow-y-auto divide-y divide-ink-100 dark:divide-ink-800">
+              <p v-if="!alerts.length" class="px-4 py-6 text-center text-xs text-ink-500">
+                {{ t('notify.empty') }}
+              </p>
+              <div v-for="a in alerts" :key="a.id" class="px-3.5 py-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-ink-900 dark:text-white">{{ a.title }}</span>
+                  <span class="text-[11px] text-ink-400">{{ a.at }}</span>
+                </div>
+                <p v-if="a.body" class="mt-0.5 text-ink-600 dark:text-ink-300">{{ a.body }}</p>
+              </div>
+            </div>
+
+            <div v-if="alerts.length" class="border-t border-ink-100 px-3.5 py-2 text-right dark:border-ink-800">
+              <button type="button" class="text-xs font-semibold text-ink-500 hover:text-ink-900" @click="clearAlerts">
+                {{ t('notify.clearAll') }}
+              </button>
+            </div>
+          </div>
+        </div>
 
         <button
           type="button"

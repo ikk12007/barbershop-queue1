@@ -93,6 +93,14 @@ const updateHaircut = z.object(haircutFields).partial().strict();
 const createBarber = z.object({
   gmail, password, first_name: personName, last_name: personName, birth_date: birthDate, national_id: nationalId,
 }).strict();
+const timeHm = z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM format');
+const updateBarberShop = z.object({
+  lat: lat.nullable().optional(),
+  lng: lng.nullable().optional(),
+  shop_name: z.string().trim().max(100).optional(),
+  open_time: timeHm,
+  close_time: timeHm,
+}).strict();
 const shopSettingsBody = z.object({
   promptpay_id: z.string().trim().regex(/^[0-9-]{9,17}$/, 'Use a 10-digit phone number or 13-digit PromptPay ID'),
   shop_name: z.string().trim().min(1).max(80).optional(),
@@ -101,5 +109,5 @@ const shopSettingsBody = z.object({
 module.exports = {
   idParams, register, login, nearbyQuery, joinQueue, reviewBody, messageBody, breakBody, avatarBody, walkInBody,
   statusBody, locationBody, scheduleBody, scheduleQuery, earningsQuery, transactionsQuery,
-  skillParams, skillBody, createHaircut, updateHaircut, createBarber, shopSettingsBody,
+  skillParams, skillBody, createHaircut, updateHaircut, createBarber, updateBarberShop, shopSettingsBody,
 };

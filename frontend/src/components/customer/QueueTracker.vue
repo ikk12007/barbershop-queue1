@@ -88,6 +88,10 @@ watch(
 );
 
 const currentStepIndex = computed(() => TRACK_STEPS.indexOf(booking.value?.status));
+const progressPercent = computed(() => {
+  const map = { waiting: 25, cutting: 60, almost_done: 85, completed: 100 };
+  return map[booking.value?.status] ?? 0;
+});
 const active = computed(() => isActive(booking.value?.status));
 
 async function pollActive() {
@@ -184,6 +188,20 @@ async function leaveQueue() {
           class="mt-5 rounded-lg bg-ink-100 p-4 text-ink-800"
         >
           <p class="font-display text-xl font-bold">{{ t('tracker.cancelledTitle') }}</p>
+        </div>
+
+        <!-- Animated Queue Progress Bar -->
+        <div v-if="booking.status !== 'cancelled'" class="mt-5">
+          <div class="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink-600">
+            <span>{{ t('tracker.progressLabel') }}</span>
+            <span class="text-pole-600">{{ progressPercent }}%</span>
+          </div>
+          <div class="h-3 w-full overflow-hidden rounded-full bg-ink-100 ring-1 ring-ink-200">
+            <div
+              class="pole-stripe h-full rounded-full transition-all duration-700 ease-out"
+              :style="{ width: `${progressPercent}%` }"
+            />
+          </div>
         </div>
 
         <!-- 4-step live stepper -->

@@ -18,8 +18,11 @@ const picked = ref({ lat: props.initialLat, lng: props.initialLng });
 let map = null;
 let marker = null;
 
-const TILE_URL =
-  import.meta.env?.VITE_TILE_URL || 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const DEFAULT_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+const envTile = import.meta.env?.VITE_TILE_URL || '';
+const TILE_URL = (!envTile || envTile.includes('cartocdn.com') || envTile.includes('openstreetmap.org'))
+  ? DEFAULT_TILE_URL
+  : envTile;
 
 function makePinIcon() {
   return L.divIcon({
@@ -43,9 +46,8 @@ function initMap() {
   map = L.map(mapEl.value, { zoomControl: true, attributionControl: true }).setView(start, 15);
   L.tileLayer(TILE_URL, {
     maxZoom: 19,
-    maxNativeZoom: 19,
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
+    maxNativeZoom: 18,
+    attribution: 'Tiles &copy; Esri &mdash; World Street Map',
   }).addTo(map);
 
   marker = L.marker(start, { icon: makePinIcon(), draggable: true }).addTo(map);

@@ -8,6 +8,8 @@ const { buildUpdate } = require('../utils/sql');
 const { todayInTz, addDays } = require('../utils/time');
 
 const HAIRCUT_COLS = 'id, name, description, price, duration_minutes, image_url';
+const ADMIN_COMMISSION_RATE = 0.03;
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 /** Barbers cannot self-register; an admin creates the account, then the barber shares a location and adds skills. */
 const createBarber = asyncHandler(async (req, res) => {
@@ -16,7 +18,7 @@ const createBarber = asyncHandler(async (req, res) => {
   const { rows } = await query(
     `INSERT INTO users (gmail, password_hash, first_name, last_name, birth_date, national_id, role)
      VALUES ($1, $2, $3, $4, $5, $6, 'barber')
-     RETURNING id, gmail, first_name, last_name, birth_date, national_id, role, created_at`,
+     RETURNING id, gmail, first_name, last_name, birth_date, national_id, role, open_time, close_time, created_at`,
     [gmail, hash, first_name, last_name, birth_date, national_id],
   );
   res.status(201).json({ data: rows[0] });
@@ -25,10 +27,36 @@ const createBarber = asyncHandler(async (req, res) => {
 const listBarbers = asyncHandler(async (_req, res) => {
   const { rows } = await query(
     `SELECT id, gmail, first_name, last_name, national_id, is_on_break, avatar_url,
+            shop_name, open_time, close_time,
             current_lat AS lat, current_lng AS lng, location_updated_at
        FROM users WHERE role = 'barber' ORDER BY id`,
   );
   res.json({ data: rows });
+});
+
+/** Admin sets a barber's shop location (pin) and opening/closing hours. */
+const updateBarberShop = asyncHandler(async (req, res) => {
+  const { lat, lng, shop_name, open_time, close_time } = req.body;
+  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+  const { rows } = await query(
+    hasCoords
+      ? `UPDATE users
+            SET shop_name = $2, open_time = $3, close_time = $4,
+                current_lat = $5, current_lng = $6, location_updated_at = NOW()
+          WHERE id = $1 AND role = 'barber'
+          RETURNING id, gmail, first_name, last_name, shop_name, open_time, close_time,
+                    current_lat AS lat, current_lng AS lng, location_updated_at`
+      : `UPDATE users
+            SET shop_name = $2, open_time = $3, close_time = $4
+          WHERE id = $1 AND role = 'barber'
+          RETURNING id, gmail, first_name, last_name, shop_name, open_time, close_time,
+                    current_lat AS lat, current_lng AS lng, location_updated_at`,
+    hasCoords
+      ? [req.params.id, shop_name || null, open_time, close_time, lat, lng]
+      : [req.params.id, shop_name || null, open_time, close_time],
+  );
+  if (!rows.length) throw new AppError(404, 'Barber not found', 'NOT_A_BARBER');
+  res.json({ data: rows[0] });
 });
 
 const createHaircut = asyncHandler(async (req, res) => {
@@ -92,7 +120,7 @@ const getAnalytics = asyncHandler(async (_req, res) => {
       [weekStart, today],
     ),
     query(
-      `SELECT u.id, (u.first_name || ' ' || u.last_name) AS name, u.avatar_url,
+      `SELECT u.id, (u.first_name || ' ' || u.last_name) AS name, u.avatar_url, u.shop_name,
               COUNT(b.id)::int AS cuts,
               COALESCE(SUM(b.price_charged), 0)::float8 AS revenue,
               (SELECT ROUND(AVG(r.rating)::numeric, 1)::float8 FROM reviews r WHERE r.barber_id = u.id) AS rating_avg
@@ -100,8 +128,7 @@ const getAnalytics = asyncHandler(async (_req, res) => {
          LEFT JOIN bookings b ON b.barber_id = u.id AND b.status = 'completed'
         WHERE u.role = 'barber'
         GROUP BY u.id
-        ORDER BY revenue DESC, cuts DESC, u.id ASC
-        LIMIT 10`,
+        ORDER BY revenue DESC, cuts DESC, u.id ASC`,
     ),
     query(
       `SELECT h.id, h.name, h.price,
@@ -123,12 +150,30 @@ const getAnalytics = asyncHandler(async (_req, res) => {
     daily.push({ date: d, revenue: hit?.revenue ?? 0, cuts: hit?.cuts ?? 0 });
   }
 
+  const s = summaryRes.rows[0];
+  const topBarbers = topBarbersRes.rows.map((b) => {
+    const commission = round2(b.revenue * ADMIN_COMMISSION_RATE);
+    return {
+      ...b,
+      admin_commission: commission,
+      barber_net: round2(b.revenue - commission),
+    };
+  });
+
   res.json({
     data: {
       today,
-      summary: { ...summaryRes.rows[0], ...userCountsRes.rows[0] },
+      commission_rate: ADMIN_COMMISSION_RATE,
+      summary: {
+        ...s,
+        ...userCountsRes.rows[0],
+        today_commission: round2(s.today_revenue * ADMIN_COMMISSION_RATE),
+        week_commission: round2(s.week_revenue * ADMIN_COMMISSION_RATE),
+        month_commission: round2(s.month_revenue * ADMIN_COMMISSION_RATE),
+        total_commission: round2(s.total_revenue * ADMIN_COMMISSION_RATE),
+      },
       daily,
-      top_barbers: topBarbersRes.rows,
+      top_barbers: topBarbers,
       top_haircuts: topHaircutsRes.rows,
     },
   });
@@ -159,6 +204,6 @@ const updateSettings = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
-  createBarber, listBarbers, createHaircut, updateHaircut, deleteHaircut,
+  createBarber, listBarbers, updateBarberShop, createHaircut, updateHaircut, deleteHaircut,
   getAnalytics, updateSettings,
 };

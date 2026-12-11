@@ -9,6 +9,7 @@ router.use(authorize('admin'));
 
 router.get('/barbers', c.listBarbers);
 router.post('/barbers', validate({ body: s.createBarber }), c.createBarber);
+router.put('/barbers/:id/shop', validate({ params: s.idParams, body: s.updateBarberShop }), c.updateBarberShop);
 
 router.post('/haircuts', validate({ body: s.createHaircut }), c.createHaircut);
 router.put('/haircuts/:id', validate({ params: s.idParams, body: s.updateHaircut }), c.updateHaircut);

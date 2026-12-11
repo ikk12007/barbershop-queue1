@@ -128,6 +128,18 @@ onMounted(() => {
       </div>
     </div>
 
+    <!-- 3% Admin Platform Commission & 97% Net Barber Earnings -->
+    <div class="tile flex flex-wrap items-center justify-between gap-3 bg-ink-50/60 p-4 text-sm">
+      <div>
+        <span class="text-ink-500">{{ t('earnings.adminFee3') }}: </span>
+        <strong class="text-pole-600">-{{ formatMoney(Math.round(summary.revenue * 3) / 100) }}</strong>
+      </div>
+      <div>
+        <span class="text-ink-500">{{ t('earnings.netBarber97') }}: </span>
+        <strong class="text-emerald-700">{{ formatMoney(Math.round(summary.revenue * 97) / 100) }}</strong>
+      </div>
+    </div>
+
     <!-- Weekly chart + style breakdown -->
     <template v-if="mode === 'week' && data?.week">
       <div class="tile p-4 sm:p-5">

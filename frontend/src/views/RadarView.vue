@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { customerApi } from '../api';
 import { useGeolocation } from '../composables/useGeolocation';
 import { usePolling } from '../composables/usePolling';
+import { useFavorites } from '../composables/useFavorites';
 import { toast } from '../composables/useToast';
 import { haversineMeters, withinRadius } from '../utils/geo';
 import { formatMinutes } from '../utils/format';
@@ -11,12 +12,15 @@ import { t, tp } from '../i18n';
 import RadarMap from '../components/customer/RadarMap.vue';
 import BarberList from '../components/customer/BarberList.vue';
 import BarberSheet from '../components/customer/BarberSheet.vue';
+import FeaturedBarber from '../components/customer/FeaturedBarber.vue';
 import QueueTracker from '../components/customer/QueueTracker.vue';
 import CustomerHistory from '../components/customer/CustomerHistory.vue';
 import HowItWorks from '../components/HowItWorks.vue';
 import Icon from '../components/Icon.vue';
 
 const geo = useGeolocation();
+const { favoriteIds, recentIds, isFavorite, recordViewed } = useFavorites();
+
 const activeBooking = ref(null);
 const hideTracker = ref(false);
 const checkingActive = ref(true);
@@ -28,6 +32,8 @@ const activePosition = computed(() => demoPosition.value || geo.position.value);
 
 const searchQuery = ref('');
 const sortBy = ref('nearest'); // 'nearest' | 'shortest' | 'rating'
+const matchedHaircutId = ref(null); // Barber Match filter
+const onlyFavorites = ref(false);
 
 function useLoeiDemoLocation() {
   demoPosition.value = { lat: 17.4860, lng: 101.7223, accuracy: 10, at: Date.now() };
@@ -63,12 +69,35 @@ const avgWaitMinutes = computed(() => {
   return Math.round(total / avail.length);
 });
 
+// Unique haircut services offered by nearby barbers for Barber Match
+const matchableServices = computed(() => {
+  const map = new Map();
+  for (const b of barbers.value) {
+    for (const s of b.skills || []) {
+      if (!map.has(s.haircut_id)) map.set(s.haircut_id, s);
+    }
+  }
+  return Array.from(map.values()).slice(0, 8);
+});
+
+// Recently Viewed barbers that are currently in range
+const recentBarbers = computed(() => {
+  const byId = new Map(barbers.value.map((b) => [b.id, b]));
+  return recentIds.value.map((id) => byId.get(id)).filter(Boolean);
+});
+
 const filteredBarbers = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   let list = barbers.value;
+  if (onlyFavorites.value) {
+    list = list.filter((b) => isFavorite(b.id));
+  }
+  if (matchedHaircutId.value) {
+    list = list.filter((b) => (b.skills || []).some((s) => s.haircut_id === Number(matchedHaircutId.value)));
+  }
   if (q) {
     list = list.filter((b) => {
-      const inName = String(b.name || '').toLowerCase().includes(q);
+      const inName = String(b.name || '').toLowerCase().includes(q) || String(b.shop_name || '').toLowerCase().includes(q);
       const inSkills = (b.skills || []).some((s) => String(s.name || '').toLowerCase().includes(q));
       return inName || inSkills;
     });
@@ -128,7 +157,8 @@ async function loadActive() {
 
 function selectBarber(barber, haircutId = null) {
   selectedBarber.value = barber;
-  presetHaircutId.value = haircutId;
+  presetHaircutId.value = haircutId || matchedHaircutId.value || null;
+  recordViewed(barber.id);
   sheetOpen.value = true;
 }
 
@@ -237,13 +267,13 @@ onBeforeUnmount(() => {
             :aria-pressed="customerTab === 'history'"
             @click="customerTab = 'history'"
           >
-            <Icon name="gift" :size="16" />
+            <Icon name="award" :size="16" />
             {{ t('history.tabLabel') }}
           </button>
         </div>
       </div>
 
-      <!-- History & Loyalty tab -->
+      <!-- History, Loyalty & Achievements tab -->
       <CustomerHistory v-if="customerTab === 'history'" @rebook="onRebook" />
 
       <!-- Radar tab -->
@@ -302,7 +332,7 @@ onBeforeUnmount(() => {
           <button type="button" class="btn btn-primary mt-5" @click="geo.retry()">{{ t('common.retry') }}</button>
         </div>
 
-        <!-- Active GPS: KPI summary + search/sort + map + list -->
+        <!-- Active GPS: KPI summary + Barber Match + search/sort + map + list + Featured Barber -->
         <template v-else-if="activePosition">
           <div v-if="poller.offline.value" role="status" class="rounded-md bg-amber-100 px-4 py-2.5 text-sm font-medium text-amber-900">
             {{ t('radar.connectionLost') }}
@@ -333,7 +363,35 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <!-- Search & Sort bar -->
+          <!-- Barber Match (recommend barbers by selected service) -->
+          <div v-if="matchableServices.length" class="tile p-3.5">
+            <div class="mb-2 flex items-center gap-1.5 text-xs font-bold text-ink-600">
+              <Icon name="sparkles" :size="15" class="text-pole-500" />
+              <span>{{ t('match.heading') }}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                class="chip min-h-8 px-3 text-xs"
+                :aria-pressed="!matchedHaircutId"
+                @click="matchedHaircutId = null"
+              >
+                {{ t('match.allStyles') }}
+              </button>
+              <button
+                v-for="s in matchableServices"
+                :key="s.haircut_id"
+                type="button"
+                class="chip min-h-8 px-3 text-xs"
+                :aria-pressed="matchedHaircutId === s.haircut_id"
+                @click="matchedHaircutId = matchedHaircutId === s.haircut_id ? null : s.haircut_id"
+              >
+                {{ s.name.split(' (')[0] }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Search, Favorites & Sort bar -->
           <div class="tile flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center">
             <div class="relative flex-1">
               <Icon name="search" :size="18" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
@@ -345,6 +403,15 @@ onBeforeUnmount(() => {
               />
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                class="chip min-h-9 px-3 text-xs"
+                :aria-pressed="onlyFavorites"
+                @click="onlyFavorites = !onlyFavorites"
+              >
+                <Icon :name="onlyFavorites ? 'heart-filled' : 'heart'" :size="14" :class="onlyFavorites ? 'text-white' : 'text-pole-500'" />
+                {{ t('favorite.filterBtn', { n: favoriteIds.length }) }}
+              </button>
               <button
                 type="button"
                 class="chip min-h-9 px-3 text-xs"
@@ -370,6 +437,24 @@ onBeforeUnmount(() => {
                 {{ t('radar.sortRating') }}
               </button>
             </div>
+          </div>
+
+          <!-- Recently Viewed strip -->
+          <div v-if="recentBarbers.length" class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-semibold text-ink-500">{{ t('recent.heading') }}:</span>
+            <button
+              v-for="rb in recentBarbers"
+              :key="rb.id"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 font-semibold text-ink-700 ring-1 ring-ink-200 hover:bg-ink-100 dark:bg-ink-900 dark:text-ink-200 dark:ring-ink-700"
+              @click="selectBarber(rb)"
+            >
+              <span
+                class="size-2 rounded-full"
+                :class="rb.availability === 'available' ? 'bg-emerald-500' : 'bg-ink-400'"
+              />
+              {{ rb.shop_name || rb.name }}
+            </button>
           </div>
 
           <div class="flex items-center justify-between gap-3">
@@ -408,11 +493,15 @@ onBeforeUnmount(() => {
               <BarberList
                 :barbers="filteredBarbers"
                 :selected-id="selectedBarber?.id"
+                :matched-haircut-id="matchedHaircutId"
                 :loading="loadingNearby"
                 @select="selectBarber"
               />
             </div>
           </div>
+
+          <!-- Featured Barber directly below the map -->
+          <FeaturedBarber :barbers="barbers" @select="selectBarber" />
         </template>
 
         <HowItWorks />

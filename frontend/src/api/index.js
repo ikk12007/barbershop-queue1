@@ -55,6 +55,7 @@ export const barberApi = {
 export const adminApi = {
   barbers: (opts) => unwrap(http.get('/admin/barbers', opts)),
   createBarber: (body, opts) => unwrap(http.post('/admin/barbers', body, opts)),
+  updateBarberShop: (id, body, opts) => unwrap(http.put(`/admin/barbers/${id}/shop`, body, opts)),
   haircuts: (opts) => unwrap(http.get('/haircuts', opts)),
   createHaircut: (body, opts) => unwrap(http.post('/admin/haircuts', body, opts)),
   updateHaircut: (id, body, opts) => unwrap(http.put(`/admin/haircuts/${id}`, body, opts)),

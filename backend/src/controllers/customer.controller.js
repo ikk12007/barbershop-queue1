@@ -66,18 +66,20 @@ const history = asyncHandler(async (req, res) => {
       [req.user.id],
     ),
     query(
-      `SELECT COUNT(*)::int AS completed_count
+      `SELECT COUNT(*)::int AS completed_count, (SELECT COUNT(*)::int FROM reviews WHERE customer_id = $1) AS reviews_count
          FROM bookings
         WHERE customer_id = $1 AND status = 'completed'`,
       [req.user.id],
     ),
   ]);
   const completedCount = countRes.rows[0]?.completed_count ?? 0;
+  const reviewsCount = countRes.rows[0]?.reviews_count ?? 0;
   res.json({
     data: {
       bookings: listRes.rows,
       loyalty: {
         completed_count: completedCount,
+        reviews_count: reviewsCount,
         stamps: completedCount % LOYALTY_CYCLE,
         cycle_size: LOYALTY_CYCLE,
         rewards_earned: Math.floor(completedCount / LOYALTY_CYCLE),

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { customerApi } from '../../api';
 import { formatMoney } from '../../utils/format';
 import { STATUS_LABEL } from '../../utils/status';
@@ -11,7 +11,41 @@ const emit = defineEmits(['rebook']);
 
 const loading = ref(true);
 const bookings = ref([]);
-const loyalty = ref({ completed_count: 0, stamps: 0, cycle_size: 5, rewards_earned: 0, discount_baht: 50 });
+const loyalty = ref({
+  completed_count: 0,
+  reviews_count: 0,
+  stamps: 0,
+  cycle_size: 5,
+  rewards_earned: 0,
+  discount_baht: 50,
+});
+
+const progressPct = computed(() =>
+  Math.min(100, Math.round(((loyalty.value.stamps || 0) / (loyalty.value.cycle_size || 5)) * 100)),
+);
+
+const customerRank = computed(() => {
+  const n = loyalty.value.completed_count || 0;
+  if (n >= 10) return 'legend';
+  if (n >= 5) return 'vip';
+  if (n >= 3) return 'regular';
+  if (n >= 1) return 'member';
+  return 'newcomer';
+});
+
+const badges = computed(() => {
+  const cuts = loyalty.value.completed_count || 0;
+  const revs = loyalty.value.reviews_count || 0;
+  return [
+    { id: 'first', icon: 'scissors', titleKey: 'ach.firstCut', descKey: 'ach.firstCutDesc', unlocked: cuts >= 1, current: Math.min(cuts, 1), target: 1 },
+    { id: 'regular', icon: 'award', titleKey: 'ach.regular', descKey: 'ach.regularDesc', unlocked: cuts >= 3, current: Math.min(cuts, 3), target: 3 },
+    { id: 'vip', icon: 'gift', titleKey: 'ach.vip', descKey: 'ach.vipDesc', unlocked: cuts >= 5, current: Math.min(cuts, 5), target: 5 },
+    { id: 'legend', icon: 'sparkles', titleKey: 'ach.legend', descKey: 'ach.legendDesc', unlocked: cuts >= 10, current: Math.min(cuts, 10), target: 10 },
+    { id: 'reviewer', icon: 'star', titleKey: 'ach.reviewer', descKey: 'ach.reviewerDesc', unlocked: revs >= 1, current: Math.min(revs, 1), target: 1 },
+  ];
+});
+
+const unlockedCount = computed(() => badges.value.filter((b) => b.unlocked).length);
 
 async function load() {
   loading.value = true;
@@ -38,7 +72,7 @@ defineExpose({ reload: load });
 
 <template>
   <div class="space-y-5">
-    <!-- Loyalty Stamp Card -->
+    <!-- Loyalty Stamp Card + Progress Bar -->
     <div class="tile overflow-hidden">
       <div class="pole-stripe h-1.5" aria-hidden="true" />
       <div class="p-5 sm:p-6">
@@ -48,7 +82,12 @@ defineExpose({ reload: load });
               <Icon name="gift" :size="22" />
             </span>
             <div>
-              <h2 class="text-xl">{{ t('loyalty.title') }}</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-xl">{{ t('loyalty.title') }}</h2>
+                <span class="rounded-full bg-tide-100 px-2.5 py-0.5 text-xs font-bold text-tide-700">
+                  {{ t(`ach.rank_${customerRank}`) }}
+                </span>
+              </div>
               <p class="text-sm text-ink-600">
                 {{ t('loyalty.subtitle', { n: loyalty.cycle_size, discount: formatMoney(loyalty.discount_baht) }) }}
               </p>
@@ -62,7 +101,21 @@ defineExpose({ reload: load });
           </span>
         </div>
 
-        <div class="mt-5 grid grid-cols-5 gap-2.5 sm:gap-3">
+        <!-- Points Progress Bar -->
+        <div class="mt-4">
+          <div class="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink-600">
+            <span>{{ t('ach.progressLabel') }}</span>
+            <span class="text-pole-600">{{ loyalty.stamps }}/{{ loyalty.cycle_size }} ({{ progressPct }}%)</span>
+          </div>
+          <div class="h-3 w-full overflow-hidden rounded-full bg-ink-100 ring-1 ring-ink-200">
+            <div
+              class="h-full rounded-full bg-gradient-to-r from-tide-600 to-pole-500 transition-all duration-700"
+              :style="{ width: `${progressPct}%` }"
+            />
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-5 gap-2.5 sm:gap-3">
           <div
             v-for="idx in loyalty.cycle_size"
             :key="idx"
@@ -82,6 +135,47 @@ defineExpose({ reload: load });
           <span>{{ t('loyalty.totalCuts', { n: loyalty.completed_count }) }}</span>
           <span class="font-semibold text-tide-600">
             {{ t('loyalty.remaining', { n: loyalty.cycle_size - loyalty.stamps }) }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Achievements & Medals -->
+    <div class="tile p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <Icon name="award" :size="22" class="text-amber-500" />
+          <h2 class="text-xl">{{ t('ach.heading') }}</h2>
+        </div>
+        <span class="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-bold text-amber-900">
+          {{ t('ach.unlockedCount', { n: unlockedCount, total: badges.length }) }}
+        </span>
+      </div>
+
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div
+          v-for="b in badges"
+          :key="b.id"
+          class="flex flex-col items-center rounded-xl p-3.5 text-center ring-1 transition-all"
+          :class="
+            b.unlocked
+              ? 'bg-amber-50/70 ring-amber-300 dark:bg-amber-950/30 dark:ring-amber-700'
+              : 'bg-ink-50 opacity-65 ring-ink-200 dark:bg-ink-800/50 dark:ring-ink-700'
+          "
+        >
+          <span
+            class="grid size-12 place-items-center rounded-full"
+            :class="b.unlocked ? 'bg-amber-400 text-ink-950 shadow-sm' : 'bg-ink-200 text-ink-500 dark:bg-ink-700'"
+          >
+            <Icon :name="b.icon" :size="22" />
+          </span>
+          <p class="mt-2.5 text-sm font-bold text-ink-900">{{ t(b.titleKey) }}</p>
+          <p class="mt-0.5 text-xs text-ink-600">{{ t(b.descKey) }}</p>
+          <span
+            class="mt-2 rounded-full px-2 py-0.5 text-[11px] font-bold"
+            :class="b.unlocked ? 'bg-emerald-100 text-emerald-800' : 'bg-ink-100 text-ink-500'"
+          >
+            {{ b.unlocked ? t('ach.unlockedBadge') : `${b.current}/${b.target}` }}
           </span>
         </div>
       </div>

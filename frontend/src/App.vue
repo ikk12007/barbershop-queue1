@@ -2,6 +2,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import AppHeader from './components/AppHeader.vue';
 import ToastHost from './components/ToastHost.vue';
+import ConfettiBurst from './components/ConfettiBurst.vue';
 import Icon from './components/Icon.vue';
 import { t } from './i18n';
 
@@ -39,4 +40,5 @@ onBeforeUnmount(() => {
     <RouterView />
   </main>
   <ToastHost />
+  <ConfettiBurst />
 </template>

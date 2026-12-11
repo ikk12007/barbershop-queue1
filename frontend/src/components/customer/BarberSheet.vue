@@ -6,6 +6,7 @@ import Icon from '../Icon.vue';
 import { customerApi } from '../../api';
 import { errorText } from '../../api/http';
 import { toast } from '../../composables/useToast';
+import { useFavorites } from '../../composables/useFavorites';
 import { formatDistance, formatMinutes, formatMoney } from '../../utils/format';
 import { t, tp } from '../../i18n';
 
@@ -17,6 +18,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:modelValue', 'booked', 'refresh']);
 
+const { isFavorite, toggleFavorite } = useFavorites();
 const selectedHaircutId = ref(null);
 const booking = ref(false);
 const inlineError = ref('');
@@ -53,6 +55,12 @@ const selectedSkill = computed(() =>
 );
 const canBook = computed(() => !isUnavailable.value && !!selectedHaircutId.value && !!props.position && !booking.value);
 
+function onToggleFav() {
+  if (!props.barber) return;
+  const added = toggleFavorite(props.barber.id);
+  toast.info(added ? t('favorite.added', { name: props.barber.shop_name || props.barber.name }) : t('favorite.removed'));
+}
+
 async function submitJoin(retried = false) {
   if (!props.barber || !selectedHaircutId.value || !props.position) return;
   booking.value = true;
@@ -67,6 +75,7 @@ async function submitJoin(retried = false) {
       },
       { silent: true },
     );
+    window.dispatchEvent(new CustomEvent('barbershop:confetti'));
     toast.success(t('sheet.bookedSuccess', { n: created.queue_number }));
     emit('update:modelValue', false);
     emit('booked', created);
@@ -101,29 +110,49 @@ async function submitJoin(retried = false) {
 <template>
   <BaseModal
     :model-value="modelValue"
-    :title="barber?.name || ''"
+    :title="barber?.shop_name || barber?.name || ''"
     size="lg"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div v-if="barber" class="space-y-5 p-5">
-      <div class="flex flex-wrap items-center gap-2 text-sm">
-        <span class="rounded-full bg-tide-100 px-3 py-1 font-semibold text-tide-700">
-          {{ formatDistance(barber.distance_m) }}
-        </span>
-        <span
-          class="rounded-full px-3 py-1 font-semibold"
-          :class="{
-            'bg-ink-100 text-ink-600': isDayOff,
-            'bg-amber-100 text-amber-900': isOnBreak,
-            'bg-emerald-100 text-emerald-800': !isUnavailable,
-          }"
+      <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded-full bg-tide-100 px-3 py-1 font-semibold text-tide-700">
+            {{ formatDistance(barber.distance_m) }}
+          </span>
+          <span
+            class="rounded-full px-3 py-1 font-semibold"
+            :class="{
+              'bg-ink-100 text-ink-600': isDayOff,
+              'bg-amber-100 text-amber-900': isOnBreak,
+              'bg-emerald-100 text-emerald-800': !isUnavailable,
+            }"
+          >
+            {{ isDayOff ? t('radar.dayOff') : isOnBreak ? t('radar.onBreak') : t('radar.available') }}
+          </span>
+          <span v-if="barber.level" class="inline-flex items-center gap-1 rounded-full bg-tide-100 px-3 py-1 font-semibold text-tide-700">
+            <Icon name="award" :size="14" />
+            {{ t(`level.${barber.level}`) }}
+          </span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-700">
+            <Icon name="clock" :size="14" />
+            {{ t('shop.hours', { open: barber.open_time || '09:00', close: barber.close_time || '20:00' }) }}
+          </span>
+          <span v-if="reviewCount > 0" class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-700">
+            <Icon name="star" :size="15" />
+            {{ reviewAvg }} ({{ reviewCount }})
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          :class="isFavorite(barber.id) ? 'text-pole-500' : ''"
+          @click="onToggleFav"
         >
-          {{ isDayOff ? t('radar.dayOff') : isOnBreak ? t('radar.onBreak') : t('radar.available') }}
-        </span>
-        <span v-if="reviewCount > 0" class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-700">
-          <Icon name="star" :size="15" />
-          {{ reviewAvg }} ({{ reviewCount }})
-        </span>
+          <Icon :name="isFavorite(barber.id) ? 'heart-filled' : 'heart'" :size="17" />
+          {{ isFavorite(barber.id) ? t('favorite.savedBtn') : t('favorite.saveBtn') }}
+        </button>
       </div>
 
       <div class="grid grid-cols-2 gap-3">

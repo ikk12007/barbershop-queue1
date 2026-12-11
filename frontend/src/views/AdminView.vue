@@ -15,12 +15,16 @@ import { t } from '../i18n';
 import PasswordField from '../components/PasswordField.vue';
 import AdminAnalytics from '../components/admin/AdminAnalytics.vue';
 import AdminCatalog from '../components/admin/AdminCatalog.vue';
+import AdminBarberShopModal from '../components/admin/AdminBarberShopModal.vue';
 import Icon from '../components/Icon.vue';
 
 const today = localDateString();
 const activeTab = ref('analytics'); // 'analytics' | 'barbers' | 'catalog'
 const barbers = ref([]);
 const loading = ref(true);
+const editingShopBarber = ref(null);
+const shopModalOpen = ref(false);
+function openShopModal(barber) { editingShopBarber.value = barber; shopModalOpen.value = true; }
 
 const form = reactive({
   gmail: '',
@@ -197,13 +201,23 @@ onMounted(loadBarbers);
                 <p v-if="b.national_id" class="text-xs text-ink-400">
                   {{ t('admin.nationalIdShort', { id: `${b.national_id.slice(0, 1)}-xxxx-xxxxx-${b.national_id.slice(10, 12)}-${b.national_id.slice(12)}` }) }}
                 </p>
+                <p class="mt-0.5 text-xs text-ink-500">
+                  <span v-if="b.shop_name" class="font-semibold text-ink-700">{{ b.shop_name }} · </span>
+                  {{ t('shop.hours', { open: b.open_time || '09:00', close: b.close_time || '20:00' }) }}
+                </p>
               </div>
-              <span
-                class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
-                :class="b.lat != null ? 'bg-emerald-100 text-emerald-800' : 'bg-ink-100 text-ink-600'"
-              >
-                {{ b.lat != null ? t('admin.sharingYes') : t('admin.sharingNo') }}
-              </span>
+              <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <span
+                  class="rounded-full px-3 py-1 text-xs font-semibold"
+                  :class="b.lat != null ? 'bg-emerald-100 text-emerald-800' : 'bg-ink-100 text-ink-600'"
+                >
+                  {{ b.lat != null ? t('admin.sharingYes') : t('admin.sharingNo') }}
+                </span>
+                <button type="button" class="btn btn-secondary btn-sm" @click="openShopModal(b)">
+                  <Icon name="map-pin" :size="15" />
+                  {{ t('admin.setShopBtn') }}
+                </button>
+              </div>
             </li>
           </ul>
         </div>
@@ -330,5 +344,6 @@ onMounted(loadBarbers);
         </div>
       </section>
     </div>
+    <AdminBarberShopModal v-model="shopModalOpen" :barber="editingShopBarber" @saved="loadBarbers" />
   </div>
 </template>
