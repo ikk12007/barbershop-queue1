@@ -8,12 +8,19 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
 
+  // Supports either DATABASE_URL (Render/Railway/Neon/Supabase) or discrete DB_* vars (Docker Compose).
+  DATABASE_URL: z.string().trim().optional(),
+  DB_SSL: flag,
   DB_HOST: z.string().default('localhost'),
   DB_PORT: z.coerce.number().int().positive().default(5432),
-  DB_USER: z.string().min(1),
-  DB_PASSWORD: z.string().min(1),
-  DB_NAME: z.string().min(1),
+  DB_USER: z.string().optional(),
+  DB_PASSWORD: z.string().optional(),
+  DB_NAME: z.string().optional(),
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
+
+  // Comma-separated allowed origins when backend is exposed directly (e.g. Render/Railway + Vercel).
+  // Leave blank when served same-origin behind Nginx/Caddy.
+  CORS_ORIGIN: z.string().trim().optional(),
 
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('12h'),
@@ -29,6 +36,12 @@ const schema = z.object({
   SEED_PASSWORD: z.string().optional(),
   SEED_LAT: z.coerce.number().min(-90).max(90).default(17.4860),
   SEED_LNG: z.coerce.number().min(-180).max(180).default(101.7223),
+}).superRefine((val, ctx) => {
+  if (!val.DATABASE_URL) {
+    if (!val.DB_USER) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['DB_USER'], message: 'Required when DATABASE_URL is not set' });
+    if (!val.DB_PASSWORD) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['DB_PASSWORD'], message: 'Required when DATABASE_URL is not set' });
+    if (!val.DB_NAME) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['DB_NAME'], message: 'Required when DATABASE_URL is not set' });
+  }
 });
 
 const parsed = schema.safeParse(process.env);

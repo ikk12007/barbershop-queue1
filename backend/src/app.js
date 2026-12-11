@@ -9,10 +9,28 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
 const app = express();
 
 app.disable('x-powered-by');
-app.set('trust proxy', 1); // behind nginx: real client IP for logs / IP rate limits
+app.set('trust proxy', 1); // behind Caddy/Nginx/Cloud load balancer
 app.use(helmet());
-// CORS is handled by nginx (see nginx/nginx.conf), not here, so headers are never duplicated.
-app.use(express.json({ limit: '1mb' }));
+
+// Optional CORS allow-list when backend is deployed on a separate domain (e.g. Render/Railway + Vercel).
+// When deployed same-origin behind Nginx/Caddy, leave CORS_ORIGIN unset so headers are never duplicated.
+if (env.CORS_ORIGIN) {
+  const allowed = new Set(env.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean));
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && (allowed.has('*') || allowed.has(origin))) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+      res.setHeader('Access-Control-Max-Age', '86400');
+    }
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    return next();
+  });
+}
+
+app.use(express.json({ limit: '2mb' }));
 if (env.NODE_ENV !== 'test') app.use(requestLogger(env.NODE_ENV)); // path only: never logs ?lat=&lng=
 
 app.get('/health', async (_req, res) => {

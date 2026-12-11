@@ -6,16 +6,29 @@ const env = require('./env');
 types.setTypeParser(1700, (v) => parseFloat(v));
 types.setTypeParser(1082, (v) => v);
 
-const pool = new Pool({
-  host: env.DB_HOST,
-  port: env.DB_PORT,
-  user: env.DB_USER,
-  password: env.DB_PASSWORD,
-  database: env.DB_NAME,
-  max: env.DB_POOL_MAX,
-  idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 5_000,
-});
+const sslConfig = env.DB_SSL ? { rejectUnauthorized: false } : undefined;
+
+const pool = new Pool(
+  env.DATABASE_URL
+    ? {
+        connectionString: env.DATABASE_URL,
+        ssl: sslConfig,
+        max: env.DB_POOL_MAX,
+        idleTimeoutMillis: 30_000,
+        connectionTimeoutMillis: 10_000,
+      }
+    : {
+        host: env.DB_HOST,
+        port: env.DB_PORT,
+        user: env.DB_USER,
+        password: env.DB_PASSWORD,
+        database: env.DB_NAME,
+        ssl: sslConfig,
+        max: env.DB_POOL_MAX,
+        idleTimeoutMillis: 30_000,
+        connectionTimeoutMillis: 5_000,
+      },
+);
 
 pool.on('error', (err) => console.error('Unexpected idle PG client error:', err.message));
 
