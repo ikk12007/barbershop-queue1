@@ -107,8 +107,8 @@ const shopSettingsBody = z.object({
 }).strict();
 
 const createReport = z.object({
-  barber_id: positiveInt,
-  booking_id: positiveInt.nullable().optional(),
+  barber_id: id,
+  booking_id: id.nullable().optional(),
   reason: z.enum(['overcharge', 'rude_behavior', 'no_show', 'hygiene', 'other']),
   extra_amount: z.number().min(0).max(100000).nullable().optional(),
   details: z.string().trim().min(5, 'Please provide at least 5 characters').max(1500),
