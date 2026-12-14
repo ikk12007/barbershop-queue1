@@ -166,7 +166,14 @@ function signOut() {
       </button>
     </nav>
 
-    <div class="border-t border-ink-200 p-4 dark:border-[#1E2638]">
+    <div class="border-t border-ink-200 p-4 space-y-2 dark:border-[#1E2638]">
+      <RouterLink
+        to="/display"
+        class="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-ink-600 transition-colors hover:bg-pole-500/12 hover:text-pole-600 dark:text-slate-300 dark:hover:bg-[#151B2B] dark:hover:text-pole-400"
+      >
+        <Icon name="tv" :size="18" />
+        <span>{{ t('nav.tvBoard') }}</span>
+      </RouterLink>
       <button
         type="button"
         class="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-ink-600 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
@@ -208,6 +215,16 @@ function signOut() {
       </div>
 
       <div class="ml-auto flex items-center gap-2">
+        <!-- Quick Live TV Queue Board link -->
+        <RouterLink
+          to="/display"
+          class="grid size-10 place-items-center rounded-full bg-ink-100 text-ink-700 ring-1 ring-ink-200 transition-colors hover:bg-ink-200 dark:bg-[#151B2B] dark:text-slate-300 dark:ring-[#232C42] dark:hover:text-pole-400"
+          :title="t('nav.tvBoard')"
+          :aria-label="t('nav.tvBoard')"
+        >
+          <Icon name="tv" :size="18" />
+        </RouterLink>
+
         <!-- Notification Bell pill -->
         <div v-if="isAuthenticated" class="relative">
           <button
@@ -328,6 +345,14 @@ function signOut() {
           <span>{{ item.label }}</span>
         </button>
         <template v-if="isAuthenticated">
+          <RouterLink
+            to="/display"
+            class="flex items-center gap-3 rounded-xl px-3.5 py-3 text-left text-base font-semibold text-ink-700 hover:bg-ink-100 dark:text-slate-300 dark:hover:bg-[#151B2B]"
+            @click="menuOpen = false"
+          >
+            <Icon name="tv" :size="18" />
+            <span>{{ t('nav.tvBoard') }}</span>
+          </RouterLink>
           <div class="my-1 border-t border-ink-200 dark:border-[#1E2638]" />
           <p class="px-3.5 pt-1 text-xs text-ink-400">{{ t('nav.signedInAs', { name: displayName }) }}</p>
           <button

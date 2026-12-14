@@ -55,6 +55,7 @@ async function upsertUser({ gmail, first, last, role, password, birth = '1990-01
     await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS close_time VARCHAR(5) NOT NULL DEFAULT '20:00'`);
     await query(`ALTER TABLE bookings ALTER COLUMN customer_id DROP NOT NULL`);
     await query(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS walk_in_name VARCHAR(60)`);
+    await query(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS note VARCHAR(200) NOT NULL DEFAULT ''`);
     await query(`ALTER TABLE barber_skills ALTER COLUMN portfolio_image_url TYPE TEXT`);
     await query(`ALTER TABLE haircuts ALTER COLUMN image_url TYPE TEXT`);
 

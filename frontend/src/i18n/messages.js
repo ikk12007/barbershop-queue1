@@ -546,6 +546,39 @@ const th = {
   'report.adminNotePlaceholder': 'ระบุผลการตรวจสอบหรือการตักเตือนช่าง...',
   'report.adminUpdatedToast': 'อัปเดตสถานะรายงานเรียบร้อยแล้ว',
 
+  // ---- booking special note ----
+  'note.label': 'โน้ตถึงช่าง / ความต้องการเพิ่มเติม (ไม่บังคับ)',
+  'note.placeholder': 'เช่น ข้างไถเบอร์ 1 ข้างบนเล็มออกนิดเดียว ไม่ต้องสระผม...',
+  'note.badge': 'โน้ตจากลูกค้า',
+  'note.preset1': 'ข้างไถเบอร์ 1',
+  'note.preset2': 'เล็มปลายเบาๆ',
+  'note.preset3': 'กันจอนคมๆ',
+  'note.preset4': 'ไม่ต้องสระผม',
+
+  // ---- live shop TV queue board ----
+  'nav.tvBoard': 'จอคิวหน้าร้าน',
+  'display.title': 'จอแสดงคิวหน้าร้านเรียลไทม์',
+  'display.liveBadge': 'อัปเดตสด',
+  'display.statServing': 'กำลังตัดผม',
+  'display.statWaiting': 'คิวที่รอ',
+  'display.statAvailable': 'ช่างพร้อมบริการ',
+  'display.statCompleted': 'ตัดเสร็จวันนี้',
+  'display.nowServing': 'กำลังให้บริการ',
+  'display.chairIdle': 'เก้าอี้ว่าง',
+  'display.chairIdleSub': 'พร้อมรับคิวทันที',
+  'display.upNext': 'คิวถัดไป',
+  'display.noWaiting': 'ยังไม่มีคิวรอ',
+  'display.voiceOn': 'เสียงเรียกคิว: เปิด',
+  'display.voiceOff': 'เสียงเรียกคิว: ปิด',
+  'display.fullscreen': 'เต็มจอ',
+  'display.exitFullscreen': 'ออกเต็มจอ',
+  'display.backToApp': 'กลับสู่แอป',
+  'display.calloutBanner': 'ขอเชิญคิว #{n} ({name}) ที่เก้าอี้ {barber}',
+  'display.calloutSpeech': 'ขอเชิญคิวหมายเลข {n} คุณ{name} ที่เก้าอี้ช่าง{barber}ครับ',
+  'display.emptyBarbers': 'ยังไม่มีข้อมูลช่างในระบบ',
+  'display.scanHint': 'จองคิวผ่านแอปได้ที่หน้าหลักเพื่อรับเลขคิวอัตโนมัติ',
+  'display.loginBanner': 'เปิดจอแสดงคิวหน้าร้าน (TV Display)',
+
 };
 
 const en = {
@@ -1092,6 +1125,39 @@ const en = {
   'report.adminNoteLabel': 'Admin note',
   'report.adminNotePlaceholder': 'Add review notes or action taken...',
   'report.adminUpdatedToast': 'Report status updated',
+
+  // ---- booking special note ----
+  'note.label': 'Note to barber / special request (optional)',
+  'note.placeholder': 'e.g. #1 guard on sides, trim top slightly, no wash...',
+  'note.badge': 'Customer note',
+  'note.preset1': '#1 guard sides',
+  'note.preset2': 'Light trim only',
+  'note.preset3': 'Sharp lineup',
+  'note.preset4': 'No hair wash',
+
+  // ---- live shop TV queue board ----
+  'nav.tvBoard': 'Queue TV Board',
+  'display.title': 'Live Shop Queue Board',
+  'display.liveBadge': 'LIVE',
+  'display.statServing': 'In Chair',
+  'display.statWaiting': 'Waiting',
+  'display.statAvailable': 'Available Barbers',
+  'display.statCompleted': 'Done Today',
+  'display.nowServing': 'NOW SERVING',
+  'display.chairIdle': 'CHAIR OPEN',
+  'display.chairIdleSub': 'Ready for next customer',
+  'display.upNext': 'Up next',
+  'display.noWaiting': 'No waiting queues',
+  'display.voiceOn': 'Voice callout: ON',
+  'display.voiceOff': 'Voice callout: OFF',
+  'display.fullscreen': 'Fullscreen',
+  'display.exitFullscreen': 'Exit Fullscreen',
+  'display.backToApp': 'Back to App',
+  'display.calloutBanner': 'Now calling Queue #{n} ({name}) to {barber}',
+  'display.calloutSpeech': 'Queue number {n}, {name}, please proceed to {barber}',
+  'display.emptyBarbers': 'No barbers registered yet.',
+  'display.scanHint': 'Join the live queue from the app to get your queue number automatically.',
+  'display.loginBanner': 'Open Live Shop Queue TV Display',
 
 };
 

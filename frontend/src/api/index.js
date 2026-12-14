@@ -12,6 +12,7 @@ export const authApi = {
 
 export const shopApi = {
   settings: (opts) => unwrap(http.get('/shop-settings', opts)),
+  queueBoard: (opts) => unwrap(http.get('/queue-board', { skipAuth: true, skipAuthRedirect: true, ...opts })),
 };
 
 export const chatApi = {

@@ -37,11 +37,15 @@ const nearby = asyncHandler(async (req, res) => {
 });
 
 const joinQueue = asyncHandler(async (req, res) => {
-  const { barber_id, haircut_id, lat, lng } = req.body;
+  const { barber_id, haircut_id, lat, lng, note } = req.body;
   const booking = await queue.joinQueue({
-    customerId: req.user.id, barberId: barber_id, haircutId: haircut_id, lat, lng,
+    customerId: req.user.id, barberId: barber_id, haircutId: haircut_id, lat, lng, note,
   });
   res.status(201).json({ data: booking });
+});
+
+const queueBoard = asyncHandler(async (_req, res) => {
+  res.json({ data: await queue.getQueueBoard() });
 });
 
 const active = asyncHandler(async (req, res) => {
@@ -221,6 +225,6 @@ const listMyReports = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
-  listHaircuts, getShopSettings, nearby, joinQueue, active, history, getBooking, cancel,
+  listHaircuts, getShopSettings, queueBoard, nearby, joinQueue, active, history, getBooking, cancel,
   createReview, listBarberReviews, listMessages, sendMessage, createReport, listMyReports,
 };

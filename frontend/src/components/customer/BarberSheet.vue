@@ -23,8 +23,24 @@ const emit = defineEmits(['update:modelValue', 'booked', 'refresh']);
 const { isFavorite, toggleFavorite } = useFavorites();
 const reportOpen = ref(false);
 const selectedHaircutId = ref(null);
+const bookingNote = ref('');
 const booking = ref(false);
 const inlineError = ref('');
+
+const NOTE_PRESETS = ['note.preset1', 'note.preset2', 'note.preset3', 'note.preset4'];
+
+function toggleNotePreset(key) {
+  const phrase = t(key);
+  const current = bookingNote.value.trim();
+  const parts = current ? current.split(/\s*,\s*/).filter(Boolean) : [];
+  const idx = parts.indexOf(phrase);
+  if (idx >= 0) {
+    parts.splice(idx, 1);
+  } else {
+    parts.push(phrase);
+  }
+  bookingNote.value = parts.join(', ').slice(0, 200);
+}
 const reviews = ref([]);
 const reviewAvg = ref(null);
 const reviewCount = ref(0);
@@ -34,6 +50,7 @@ watch(
   async ([open, id, presetHaircut]) => {
     const hasPreset = presetHaircut && (props.barber?.skills ?? []).some((s) => s.haircut_id === Number(presetHaircut));
     selectedHaircutId.value = hasPreset ? Number(presetHaircut) : null;
+    bookingNote.value = '';
     inlineError.value = '';
     reviews.value = [];
     reviewAvg.value = props.barber?.rating_avg ?? null;
@@ -69,15 +86,16 @@ async function submitJoin(retried = false) {
   booking.value = true;
   inlineError.value = '';
   try {
-    const created = await customerApi.join(
-      {
-        barber_id: props.barber.id,
-        haircut_id: selectedHaircutId.value,
-        lat: props.position.lat,
-        lng: props.position.lng,
-      },
-      { silent: true },
-    );
+    const payload = {
+      barber_id: props.barber.id,
+      haircut_id: selectedHaircutId.value,
+      lat: props.position.lat,
+      lng: props.position.lng,
+    };
+    const trimmedNote = bookingNote.value.trim();
+    if (trimmedNote) payload.note = trimmedNote;
+
+    const created = await customerApi.join(payload, { silent: true });
     window.dispatchEvent(new CustomEvent('barbershop:confetti'));
     toast.success(t('sheet.bookedSuccess', { n: created.queue_number }));
     emit('update:modelValue', false);
@@ -231,6 +249,36 @@ async function submitJoin(retried = false) {
           v-model="selectedHaircutId"
           :skills="barber.skills"
           :disabled="isUnavailable || booking"
+        />
+      </div>
+
+      <!-- Optional Special Haircut Note + 1-tap quick chips -->
+      <div v-if="!isUnavailable" class="space-y-2.5 border-t border-ink-100 pt-4">
+        <div class="flex items-center justify-between gap-2">
+          <label for="booking-note" class="label mb-0">{{ t('note.label') }}</label>
+          <span class="text-xs text-ink-400">{{ bookingNote.length }}/200</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            v-for="pk in NOTE_PRESETS"
+            :key="pk"
+            type="button"
+            class="chip text-xs"
+            :aria-pressed="bookingNote.includes(t(pk))"
+            :disabled="booking"
+            @click="toggleNotePreset(pk)"
+          >
+            + {{ t(pk) }}
+          </button>
+        </div>
+        <input
+          id="booking-note"
+          v-model="bookingNote"
+          type="text"
+          maxlength="200"
+          :disabled="booking"
+          :placeholder="t('note.placeholder')"
+          class="input"
         />
       </div>
 

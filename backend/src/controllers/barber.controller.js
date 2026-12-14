@@ -19,6 +19,7 @@ const addWalkIn = asyncHandler(async (req, res) => {
     barberId: req.user.id,
     haircutId: req.body.haircut_id,
     customerName: req.body.customer_name,
+    note: req.body.note,
   });
   res.status(201).json({ data });
 });

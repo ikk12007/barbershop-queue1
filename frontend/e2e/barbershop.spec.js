@@ -1,8 +1,8 @@
 // End-to-end Playwright test on mobile viewport (390x844) against the live stack.
-// Run with: BASE_URL=http://localhost SEED_LAT=13.7456 SEED_LNG=100.534 SEED_PASSWORD=ChangeMeDemo1 npx playwright test frontend/e2e/barbershop.spec.js
+// Run with: BASE_URL=http://localhost:3000 SEED_LAT=13.7456 SEED_LNG=100.534 SEED_PASSWORD=ChangeMeDemo1 npx playwright test frontend/e2e/barbershop.spec.js
 import { test, expect } from '@playwright/test';
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 const SEED_LAT = Number(process.env.SEED_LAT || 13.7456);
 const SEED_LNG = Number(process.env.SEED_LNG || 100.534);
 const SEED_PASSWORD = process.env.SEED_PASSWORD || 'ChangeMeDemo1';

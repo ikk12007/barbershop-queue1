@@ -20,7 +20,7 @@ const VIEW_SQL = `
          bu.shop_name AS barber_shop_name, bu.open_time AS barber_open_time, bu.close_time AS barber_close_time,
          ST_Y(bu.location::geometry) AS barber_lat, ST_X(bu.location::geometry) AS barber_lng,
          COALESCE(cu.first_name, b.walk_in_name, 'ลูกค้าหน้าร้าน') AS customer_first_name,
-         b.walk_in_name
+         b.walk_in_name, b.note
     FROM bookings b
     JOIN haircuts h ON h.id = b.haircut_id
     JOIN users   bu ON bu.id = b.barber_id
@@ -51,6 +51,7 @@ function toView(r) {
     },
     customer: { name: r.customer_first_name }, // first name or walk-in label
     is_walk_in: r.customer_id == null,
+    note: r.note ?? '',
   };
 }
 
@@ -84,8 +85,9 @@ async function expireStaleBookings(db = { query }, today = shopToday()) {
 // =====================================================================
 //  JOIN A QUEUE  (one transaction; barber row lock serialises joiners)
 // =====================================================================
-async function joinQueue({ customerId, barberId, haircutId, lat, lng }) {
+async function joinQueue({ customerId, barberId, haircutId, lat, lng, note = '' }) {
   const today = shopToday();
+  const cleanNote = String(note ?? '').trim().slice(0, 200);
 
   const bookingId = await withTransaction(async (client) => {
     await expireStaleBookings(client, today);
@@ -138,9 +140,9 @@ async function joinQueue({ customerId, barberId, haircutId, lat, lng }) {
       [barberId, today],
     );
     const ins = await client.query(
-      `INSERT INTO bookings (customer_id, barber_id, haircut_id, price_charged, queue_number, queue_date)
-       VALUES ($1, $2, $3, $4, $5, $6::date) RETURNING id`,
-      [customerId, barberId, haircutId, skill.rows[0].price, next.rows[0].n, today],
+      `INSERT INTO bookings (customer_id, barber_id, haircut_id, price_charged, queue_number, queue_date, note)
+       VALUES ($1, $2, $3, $4, $5, $6::date, $7) RETURNING id`,
+      [customerId, barberId, haircutId, skill.rows[0].price, next.rows[0].n, today, cleanNote],
     );
     return ins.rows[0].id;
   });
@@ -152,9 +154,10 @@ async function joinQueue({ customerId, barberId, haircutId, lat, lng }) {
 // =====================================================================
 //  ADD WALK-IN CUSTOMER (barber adds a walk-in into the same serialised queue)
 // =====================================================================
-async function addWalkIn({ barberId, haircutId, customerName }) {
+async function addWalkIn({ barberId, haircutId, customerName, note = '' }) {
   const today = shopToday();
   const label = (customerName ?? '').trim() || 'ลูกค้าหน้าร้าน';
+  const cleanNote = String(note ?? '').trim().slice(0, 200);
 
   const bookingId = await withTransaction(async (client) => {
     await expireStaleBookings(client, today);
@@ -169,9 +172,9 @@ async function addWalkIn({ barberId, haircutId, customerName }) {
       [barberId, today],
     );
     const ins = await client.query(
-      `INSERT INTO bookings (customer_id, walk_in_name, barber_id, haircut_id, price_charged, queue_number, queue_date)
-       VALUES (NULL, $1, $2, $3, $4, $5, $6::date) RETURNING id`,
-      [label, barberId, haircutId, cut.rows[0].price, next.rows[0].n, today],
+      `INSERT INTO bookings (customer_id, walk_in_name, barber_id, haircut_id, price_charged, queue_number, queue_date, note)
+       VALUES (NULL, $1, $2, $3, $4, $5, $6::date, $7) RETURNING id`,
+      [label, barberId, haircutId, cut.rows[0].price, next.rows[0].n, today, cleanNote],
     );
     return ins.rows[0].id;
   });
@@ -281,6 +284,121 @@ async function getBarberQueue(barberId, now = new Date()) {
   };
 }
 
+/**
+ * Public Shop TV Queue Display Board: privacy-safe snapshot of all barbers & live queues today.
+ * Exposes only first name / walk-in label, queue numbers, haircut style, status and wait times.
+ */
+async function getQueueBoard(now = new Date()) {
+  const today = shopToday(now);
+  await expireStaleBookings({ query }, today);
+
+  const [settingsRes, barbersRes, activeRes, completedRes] = await Promise.all([
+    query(`SELECT value FROM shop_settings WHERE key = 'shop_name' LIMIT 1`).catch(() => ({ rows: [] })),
+    query(
+      `SELECT u.id, (u.first_name || ' ' || u.last_name) AS name, u.shop_name, u.avatar_url,
+              u.open_time, u.close_time, u.is_on_break,
+              COALESCE(bs.is_available, TRUE) AS is_working_today
+         FROM users u
+         LEFT JOIN barber_schedules bs ON bs.barber_id = u.id AND bs.day_off_date = $1::date
+        WHERE u.role = 'barber'
+        ORDER BY u.id`,
+      [today],
+    ),
+    query(
+      `SELECT b.id, b.barber_id, b.queue_number, b.status, b.started_at, b.note,
+              h.name AS haircut_name, h.duration_minutes,
+              COALESCE(cu.first_name, b.walk_in_name, 'ลูกค้าหน้าร้าน') AS customer_name,
+              (b.customer_id IS NULL) AS is_walk_in
+         FROM bookings b
+         JOIN haircuts h ON h.id = b.haircut_id
+         LEFT JOIN users cu ON cu.id = b.customer_id
+        WHERE b.queue_date = $1::date AND b.status = ANY($2::text[])
+        ORDER BY b.barber_id, b.queue_number`,
+      [today, ACTIVE_STATUSES],
+    ),
+    query(
+      `SELECT COUNT(*)::int AS n FROM bookings WHERE queue_date = $1::date AND status = 'completed'`,
+      [today],
+    ),
+  ]);
+
+  const byBarber = new Map();
+  for (const row of activeRes.rows) {
+    if (!byBarber.has(row.barber_id)) byBarber.set(row.barber_id, []);
+    byBarber.get(row.barber_id).push(row);
+  }
+
+  let totalInChair = 0;
+  let totalWaiting = 0;
+  let availableBarbers = 0;
+
+  const chairs = barbersRes.rows.map((b) => {
+    const availability = !b.is_working_today ? 'day_off' : b.is_on_break ? 'on_break' : 'available';
+    if (availability === 'available') availableBarbers += 1;
+
+    const list = byBarber.get(b.id) ?? [];
+    const currentRow = list.find((r) => r.status === 'cutting' || r.status === 'almost_done') ?? null;
+    const waitingRows = list.filter((r) => r.status === 'waiting');
+    if (currentRow) totalInChair += 1;
+    totalWaiting += waitingRows.length;
+
+    const waitMinutes = estimateWaitMinutes(list, now);
+
+    return {
+      id: b.id,
+      name: b.name,
+      shop_name: b.shop_name ?? null,
+      avatar_url: b.avatar_url ?? null,
+      open_time: b.open_time ?? '09:00',
+      close_time: b.close_time ?? '20:00',
+      availability,
+      current: currentRow
+        ? {
+            id: currentRow.id,
+            queue_number: currentRow.queue_number,
+            status: currentRow.status,
+            customer_name: currentRow.customer_name,
+            haircut_name: currentRow.haircut_name,
+            duration_minutes: currentRow.duration_minutes,
+            started_at: currentRow.started_at,
+            is_walk_in: !!currentRow.is_walk_in,
+            note: currentRow.note ?? '',
+          }
+        : null,
+      waiting: waitingRows.map((w) => ({
+        id: w.id,
+        queue_number: w.queue_number,
+        customer_name: w.customer_name,
+        haircut_name: w.haircut_name,
+        duration_minutes: w.duration_minutes,
+        is_walk_in: !!w.is_walk_in,
+        note: w.note ?? '',
+      })),
+      waiting_count: waitingRows.length,
+      estimated_wait_minutes: waitMinutes,
+    };
+  });
+
+  // Sort: serving/busy first, then available, then on_break, then day_off
+  const rank = (c) => (c.current ? 0 : c.availability === 'available' ? 1 : c.availability === 'on_break' ? 2 : 3);
+  chairs.sort((a, b) => rank(a) - rank(b) || b.waiting_count - a.waiting_count || a.id - b.id);
+
+  return {
+    shop_name: settingsRes.rows[0]?.value ?? 'Barbershop Queue',
+    date: today,
+    timezone: env.APP_TIMEZONE,
+    updated_at: now.toISOString(),
+    summary: {
+      total_barbers: chairs.length,
+      available_barbers: availableBarbers,
+      in_chair: totalInChair,
+      waiting: totalWaiting,
+      completed_today: completedRes.rows[0]?.n ?? 0,
+    },
+    chairs,
+  };
+}
+
 module.exports = {
-  joinQueue, addWalkIn, transition, getBookingView, getBookingForUser, getActiveForCustomer, getBarberQueue, expireStaleBookings,
+  joinQueue, addWalkIn, transition, getBookingView, getBookingForUser, getActiveForCustomer, getBarberQueue, getQueueBoard, expireStaleBookings,
 };

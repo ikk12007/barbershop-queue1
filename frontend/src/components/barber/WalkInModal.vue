@@ -17,6 +17,7 @@ const haircuts = ref([]);
 const loadingList = ref(false);
 const selectedHaircutId = ref(null);
 const customerName = ref('');
+const note = ref('');
 const submitting = ref(false);
 const errorMsg = ref('');
 
@@ -36,6 +37,7 @@ watch(
     if (open) {
       selectedHaircutId.value = null;
       customerName.value = '';
+      note.value = '';
       errorMsg.value = '';
       loadHaircuts();
     }
@@ -49,6 +51,7 @@ async function submit() {
   try {
     const payload = { haircut_id: selectedHaircutId.value };
     if (customerName.value.trim()) payload.customer_name = customerName.value.trim();
+    if (note.value.trim()) payload.note = note.value.trim();
     const created = await barberApi.addWalkIn(payload, { silent: true });
     toast.success(t('walkin.addedToast', { n: created.queue_number }));
     emit('update:modelValue', false);
@@ -87,6 +90,18 @@ async function submit() {
           type="text"
           maxlength="60"
           :placeholder="t('walkin.namePlaceholder')"
+          class="input"
+        />
+      </div>
+
+      <div>
+        <label for="walkin-note" class="label">{{ t('note.label') }}</label>
+        <input
+          id="walkin-note"
+          v-model="note"
+          type="text"
+          maxlength="200"
+          :placeholder="t('note.placeholder')"
           class="input"
         />
       </div>

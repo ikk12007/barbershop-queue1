@@ -13,7 +13,7 @@ describe('usePolling', () => {
   it('polls non-overlapping on the configured interval and stops cleanly', async () => {
     const fn = vi.fn().mockResolvedValue('ok');
     const poller = usePolling(fn, { interval: 4000, immediate: true });
-    await vi.runOnlyPendingTimersAsync();
+    await vi.advanceTimersByTimeAsync(0);
     expect(fn).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(4000);

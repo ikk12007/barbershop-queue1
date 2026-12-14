@@ -41,6 +41,12 @@ export const routes = [
     meta: { requiresAuth: true, roles: ['admin'] },
   },
   {
+    path: '/display',
+    name: 'display',
+    component: () => import('../views/QueueDisplayView.vue'),
+    meta: { fullscreen: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('../views/NotFoundView.vue'),

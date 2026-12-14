@@ -32,4 +32,9 @@ describe('router authGuard', () => {
     const res = authGuard({ fullPath: '/admin', meta: { requiresAuth: true, roles: ['admin'] } });
     expect(res).toBe(true);
   });
+
+  it('allows unauthenticated access to public /display TV queue board', () => {
+    const res = authGuard({ fullPath: '/display', meta: { fullscreen: true } });
+    expect(res).toBe(true);
+  });
 });

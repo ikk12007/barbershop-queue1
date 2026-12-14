@@ -8,6 +8,7 @@ import { ApiError } from '../api/http';
 vi.mock('../api', () => ({
   customerApi: {
     join: vi.fn(),
+    barberReviews: vi.fn().mockResolvedValue({ average: null, count: 0, reviews: [] }),
   },
 }));
 
@@ -28,14 +29,21 @@ describe('30m proximity filter and BarberSheet booking flow', () => {
     vi.clearAllMocks();
   });
 
-  it('keeps barbers at 29.9m and excludes barbers at 30.1m and 55m, sorted nearest first', () => {
-    const filtered = withinRadius([
+  it('keeps barbers within radius and excludes farther barbers, sorted nearest first', () => {
+    const filtered30 = withinRadius([
       { id: 1, distance_m: 29.9 },
       { id: 2, distance_m: 30.1 },
       { id: 3, distance_m: 11.9 },
       { id: 4, distance_m: 55 },
+    ], 30);
+    expect(filtered30.map((b) => b.id)).toEqual([3, 1]);
+
+    const filteredDefault = withinRadius([
+      { id: 1, distance_m: 29999 },
+      { id: 2, distance_m: 30001 },
+      { id: 3, distance_m: 500 },
     ]);
-    expect(filtered.map((b) => b.id)).toEqual([3, 1]);
+    expect(filteredDefault.map((b) => b.id)).toEqual([3, 1]);
   });
 
   it('enables Book Queue after selecting a style and submits with latest coordinates', async () => {
@@ -78,5 +86,24 @@ describe('30m proximity filter and BarberSheet booking flow', () => {
 
     expect(customerApi.join).toHaveBeenCalledTimes(2);
     expect(wrapper.emitted('refresh')).toBeTruthy();
+  });
+
+  it('includes trimmed customer note when entered in BarberSheet', async () => {
+    customerApi.join.mockResolvedValue({ id: 100, queue_number: 4, status: 'waiting', note: 'ข้างไถเบอร์ 1' });
+
+    const wrapper = mount(BarberSheet, {
+      props: { modelValue: true, barber: BARBER, position: { lat: 13.7456, lng: 100.534, accuracy: 10 } },
+      global: { stubs: { Teleport: true } },
+    });
+
+    await wrapper.find('[role="radio"]').trigger('click');
+    await wrapper.find('#booking-note').setValue('  ข้างไถเบอร์ 1  ');
+    await wrapper.find('button.btn-primary').trigger('click');
+    await flushPromises();
+
+    expect(customerApi.join).toHaveBeenCalledWith(
+      { barber_id: 10, haircut_id: 1, lat: 13.7456, lng: 100.534, note: 'ข้างไถเบอร์ 1' },
+      { silent: true },
+    );
   });
 });

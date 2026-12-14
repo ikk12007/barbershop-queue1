@@ -57,8 +57,9 @@ const login = z.object({
 }).strict();
 
 // --------------------------------------------------------- customer side
+const bookingNote = z.string().trim().max(200).optional().default('');
 const nearbyQuery = z.object({ lat, lng });
-const joinQueue = z.object({ barber_id: id, haircut_id: id, lat, lng }).strict();
+const joinQueue = z.object({ barber_id: id, haircut_id: id, lat, lng, note: bookingNote }).strict();
 const reviewBody = z.object({ rating: z.number().int().min(1).max(5), comment: z.string().trim().max(500).default('') }).strict();
 const messageBody = z.object({
   message: z.string().trim().max(500).default(''),
@@ -70,7 +71,7 @@ const statusBody = z.object({ status: z.enum(['cutting', 'almost_done', 'complet
 const locationBody = z.object({ lat, lng }).strict();
 const breakBody = z.object({ is_on_break: z.boolean() }).strict();
 const avatarBody = z.object({ avatar_url: imageRef.nullable() }).strict();
-const walkInBody = z.object({ haircut_id: id, customer_name: z.string().trim().max(60).optional() }).strict();
+const walkInBody = z.object({ haircut_id: id, customer_name: z.string().trim().max(60).optional(), note: bookingNote }).strict();
 const scheduleBody = z.object({
   days: z.array(z.object({ date: dateStr, is_available: z.boolean() }).strict()).min(1).max(62),
 }).strict();

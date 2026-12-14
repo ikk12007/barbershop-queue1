@@ -56,6 +56,8 @@ const PATHS = {
   sparkles: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9L5 17zM19 15l.8 1.8L21.5 17.5l-1.7.7-.8 1.8-.8-1.8-1.7-.7 1.7-.7.8-1.8z"/>',
   flag: '<path d="M4 21V4m0 0h12l-1.5 4.5L16 13H4"/>',
   navigation: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+  tv: '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>',
+  maximize: '<path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/>',
 };
 
 const html = computed(() => PATHS[props.name] ?? '');

@@ -119,6 +119,16 @@ async function onSubmit() {
             {{ t('auth.goRegister') }}
           </RouterLink>
         </p>
+
+        <div class="mt-5 border-t border-ink-100 pt-4 text-center">
+          <RouterLink
+            to="/display"
+            class="btn btn-secondary btn-sm w-full"
+          >
+            <Icon name="tv" :size="16" />
+            {{ t('display.loginBanner') }}
+          </RouterLink>
+        </div>
       </div>
     </div>
 

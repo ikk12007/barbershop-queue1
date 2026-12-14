@@ -48,6 +48,13 @@ describe('QueueCard button states', () => {
     expect(wAlmost.find('[data-action="almost_done"]').attributes('disabled')).toBeDefined();
     expect(wAlmost.find('[data-action="completed"]').attributes('disabled')).toBeUndefined();
   });
+
+  it('displays customer special note when provided', () => {
+    const w = mount(QueueCard, {
+      props: { booking: { ...BASE_BOOKING, note: 'ข้างไถเบอร์ 1 ไม่สระผม' }, chairBusy: false },
+    });
+    expect(w.find('[data-testid="booking-note"]').text()).toContain('ข้างไถเบอร์ 1 ไม่สระผม');
+  });
 });
 
 describe('DayOffCalendar diff save', () => {

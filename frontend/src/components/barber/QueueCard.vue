@@ -96,6 +96,15 @@ async function applyStatus(nextStatus) {
             {{ t('radar.estWait', { time: formatMinutes(booking.estimated_wait_minutes) }) }}
           </span>
         </div>
+
+        <div
+          v-if="booking.note"
+          data-testid="booking-note"
+          class="mt-2 flex items-start gap-1.5 rounded-md bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-200 dark:ring-amber-700/40"
+        >
+          <Icon name="note" :size="14" class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span><strong>{{ t('note.badge') }}:</strong> {{ booking.note }}</span>
+        </div>
       </div>
     </div>
 

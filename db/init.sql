@@ -89,6 +89,7 @@ CREATE TABLE bookings (
   id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   customer_id   INTEGER       REFERENCES users(id)    ON DELETE RESTRICT,
   walk_in_name  VARCHAR(60),
+  note          VARCHAR(200)  NOT NULL DEFAULT '',
   barber_id     INTEGER       NOT NULL REFERENCES users(id)    ON DELETE RESTRICT,
   haircut_id    INTEGER       NOT NULL REFERENCES haircuts(id) ON DELETE RESTRICT,
   price_charged NUMERIC(10,2) NOT NULL CHECK (price_charged >= 0),   -- snapshot of the price at join time

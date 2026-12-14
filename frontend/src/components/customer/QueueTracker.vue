@@ -276,6 +276,13 @@ async function leaveQueue() {
             <p v-if="booking.barber?.open_time" class="text-xs text-ink-500">
               {{ t('shop.hours', { open: booking.barber.open_time, close: booking.barber.close_time || '20:00' }) }}
             </p>
+            <p
+              v-if="booking.note"
+              class="mt-1.5 flex items-start gap-1.5 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-200 dark:ring-amber-700/40"
+            >
+              <Icon name="note" :size="14" class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span><strong>{{ t('note.badge') }}:</strong> {{ booking.note }}</span>
+            </p>
           </div>
         </div>
 

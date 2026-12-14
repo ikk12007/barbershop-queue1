@@ -7,9 +7,14 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [vue(), tailwindcss()],
     server: {
-      port: 5173,
+      host: 'localhost',
+      port: 3000,
+      strictPort: false,
       // Same origin in dev too, so the browser never needs CORS locally.
-      proxy: { '/api': { target: env.VITE_DEV_PROXY || 'http://localhost:4000', changeOrigin: true } },
+      proxy: {
+        '/api': { target: env.VITE_DEV_PROXY || 'http://localhost:4000', changeOrigin: true },
+        '/health': { target: env.VITE_DEV_PROXY || 'http://localhost:4000', changeOrigin: true },
+      },
     },
     test: { environment: 'jsdom', include: ['src/**/*.test.js'] },
   };

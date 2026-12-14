@@ -14,13 +14,15 @@ cp .env.example .env
 #    ADMIN_PASSWORD, and SEED_PASSWORD.
 # 2. Set SEED_LAT / SEED_LNG to your current GPS coordinates so the 3 nearby demo barbers appear around you.
 docker compose up -d --build
-# Open http://localhost
+# Open http://localhost:3000
+# Live Shop Queue TV Display Board: http://localhost:3000/display
 ```
 
 Health check & API check:
 ```bash
-curl http://localhost/health
-curl http://localhost/api/haircuts
+curl http://localhost:3000/health
+curl http://localhost:3000/api/haircuts
+curl http://localhost:3000/api/queue-board
 ```
 
 ---
@@ -44,9 +46,9 @@ curl http://localhost/api/haircuts
 
 ```text
 Browser / Capacitor WebView
-        │  HTTP (:80) / HTTPS (:443)
+        │  HTTP (:3000 -> nginx :80)
         ▼
-  [ nginx ]  (CORS allow-list, auth rate-limit, privacy-safe no-query access log)
+  [ nginx ]  (CORS allow-list for localhost:3000, gzip, auth rate-limit, no-query access log)
     ├── /api/*  ──▶ [ backend:4000 ] (Express + JWT + Zod + PostGIS ST_DWithin 30 m)
     │                      │
     │                      ▼
@@ -64,8 +66,9 @@ Browser / Capacitor WebView
 | `POST /auth/login` | public | เข้าสู่ระบบด้วย Gmail + รหัสผ่าน คืน `{ user, token }` |
 | `GET /auth/me` | auth | ดึงข้อมูลผู้ใช้ปัจจุบัน |
 | `GET /haircuts` | public | แคตตาล็อกทรงผม |
-| `GET /barbers/nearby?lat=&lng=` | auth | คืน **เฉพาะ** ช่างที่ห่าง ≤ 30 ม. เรียงใกล้สุดก่อน พร้อมคิว เวลารอ และผลงาน |
-| `POST /bookings` | customer | เข้าคิว (`barber_id, haircut_id, lat, lng`) ตรวจรัศมี 30 ม. ซ้ำฝั่งเซิร์ฟเวอร์ |
+| `GET /queue-board` | public | ข้อมูลจอแสดงคิวหน้าร้านเรียลไทม์ (TV Display Board `/display`) |
+| `GET /barbers/nearby?lat=&lng=` | auth | คืน **เฉพาะ** ช่างที่อยู่ในรัศมี เรียงใกล้สุดก่อน พร้อมคิว เวลารอ และผลงาน |
+| `POST /bookings` | customer | เข้าคิว (`barber_id, haircut_id, lat, lng, note?`) รองรับโน้ตถึงช่างสูงสุด 200 ตัวอักษร |
 | `GET /bookings/active` | customer | คิวที่ยังไม่จบของวันนี้ (หรือ `null`) |
 | `GET /bookings/:id` | owner/barber/admin | ดูรายละเอียดคิว |
 | `POST /bookings/:id/cancel` | customer | ยกเลิกคิว (ได้เฉพาะตอน `waiting`) |
@@ -108,8 +111,8 @@ cd frontend && npm ci && npm test && npm run build
 docker compose config
 # (ทดสอบ nginx.conf ผ่าน container: docker run --rm -v "$PWD/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" nginx:1.27-alpine nginx -t)
 
-# 4. Playwright mobile e2e (เมื่อ stack รันอยู่ที่ http://localhost)
-BASE_URL=http://localhost SEED_PASSWORD=ChangeMeDemo1 npx playwright test frontend/e2e/barbershop.spec.js
+# 4. Playwright mobile e2e (เมื่อ stack รันอยู่ที่ http://localhost:3000)
+BASE_URL=http://localhost:3000 SEED_PASSWORD=ChangeMeDemo1 npx playwright test frontend/e2e/barbershop.spec.js
 ```
 
 ---

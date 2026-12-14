@@ -104,3 +104,11 @@ test('image references: https URL or site path only', () => {
     assert.throws(() => ok(bad), bad);
   }
 });
+
+test('booking note schema: optional, trimmed, max 200 chars', () => {
+  const base = { barber_id: 1, haircut_id: 2, lat: 13.7456, lng: 100.534 };
+  assert.equal(s.joinQueue.parse(base).note, '');
+  assert.equal(s.joinQueue.parse({ ...base, note: '  ข้างไถเบอร์ 1  ' }).note, 'ข้างไถเบอร์ 1');
+  assert.throws(() => s.joinQueue.parse({ ...base, note: 'x'.repeat(201) }));
+  assert.equal(s.walkInBody.parse({ haircut_id: 2, note: 'เล็มปลาย' }).note, 'เล็มปลาย');
+});

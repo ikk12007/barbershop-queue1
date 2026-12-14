@@ -17,6 +17,7 @@ const publicLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 120 });
 router.use('/auth', authLimiter, require('./auth.routes'));
 router.get('/haircuts', publicLimiter, customer.listHaircuts); // public catalogue
 router.get('/shop-settings', publicLimiter, customer.getShopSettings); // public PromptPay / shop name
+router.get('/queue-board', publicLimiter, customer.queueBoard); // public shop TV live queue board
 
 router.use(authenticate, userLimiter);
 router.use('/', require('./customer.routes'));
